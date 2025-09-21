@@ -59,13 +59,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(appUser);
 
       } else {
-        setUser(null);
+        // Clear mock user state on logout
+        if(user && (user.uid === 'admin-user' || user.uid === 'founder-user')) {
+           // do nothing, user is already null
+        } else {
+           setUser(null);
+        }
       }
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
@@ -115,31 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
     } catch (error: any) {
-        // Check if the user does not exist for admin login
-        if (email === 'admin@example.com' && error.code === 'auth/user-not-found') {
-            try {
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                await updateProfile(userCredential.user, { 
-                    displayName: 'Admin Investor',
-                    photoURL: `https://i.pravatar.cc/150?u=${email}`
-                });
-                await setUserRole(userCredential.user.uid, 'investor');
-                // The onAuthStateChanged listener will now pick up the new user and their role
-                router.push('/dashboard');
-            } catch(signUpError) {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Admin setup failed',
-                    description: signUpError instanceof Error ? signUpError.message : 'An unknown error occurred.',
-                });
-            }
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Sign-in failed',
-                description: error.message || 'Invalid email or password.',
-            });
-        }
+        toast({
+            variant: 'destructive',
+            title: 'Sign-in failed',
+            description: error.message || 'Invalid email or password.',
+        });
         setLoading(false);
         throw error;
     }

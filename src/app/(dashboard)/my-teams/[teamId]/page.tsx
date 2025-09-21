@@ -148,7 +148,7 @@ export default function TeamDetailPage() {
                              <ResponsiveContainer width="100%" height={250}>
                                 <RechartsBarChart data={team.spending} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                                     <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                                    <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${Number(value) / 1000}k`} />
+                                    <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${'${Number(value) / 1000}'}k`} />
                                     <Tooltip
                                         cursor={{ fill: 'hsl(var(--muted))' }}
                                         content={({ active, payload }) => {
