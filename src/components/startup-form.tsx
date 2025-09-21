@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 interface StartupFormProps {
-  onSubmit: (pitchDeckDataUri: string, linkedInUrls: string[]) => void;
+  onSubmit: (pitchDeckDataUri: string, linkedInUrls: string[], pitchDeckFile: File | null) => void;
   onReset: () => void;
   isRunning: boolean;
   hasResults: boolean;
@@ -81,7 +81,7 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
       return;
     }
     const validUrls = linkedInUrls.filter(url => url.trim() !== '');
-    onSubmit(pitchDeckDataUri, validUrls);
+    onSubmit(pitchDeckDataUri, validUrls, pitchDeckFile);
   };
 
   return (

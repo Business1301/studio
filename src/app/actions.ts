@@ -4,7 +4,7 @@ import { analyzePitchDeck, AnalyzePitchDeckOutput } from '@/ai/flows/analyze-pit
 import { analyzeTeamProfiles, AnalyzeTeamProfilesOutput } from '@/ai/flows/analyze-team-profiles';
 import { assessRiskFactors, AssessRiskFactorsInput, AssessRiskFactorsOutput } from '@/ai/flows/assess-risk-factors';
 import { firestore } from '@/lib/firebase/server-app';
-import { doc, updateDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 
 export type AnalysisResults = {
@@ -30,7 +30,8 @@ export type AnalysisRecord = {
 export async function performAnalysis(
   userId: string | null,
   pitchDeckDataUri: string,
-  linkedInUrls: string[]
+  linkedInUrls: string[],
+  pitchDeckFileName: string
 ): Promise<{ success: true; results: AnalysisResults } | { success: false; error: string }> {
   try {
     const [pitchDeckResult, teamResult] = await Promise.all([
@@ -66,7 +67,7 @@ export async function performAnalysis(
             userId,
             createdAt: Timestamp.now(),
             results,
-            pitchDeckFileName: 'Pitch Deck', // In a real app, you might get this from the file upload
+            pitchDeckFileName: pitchDeckFileName,
         };
         await firestore.collection('analyses').add(analysisDoc);
     }
@@ -119,6 +120,59 @@ export async function getAnalysisHistory(userId: string): Promise<{ success: tru
         return { success: true, data: history };
     } catch (error) {
         console.error("Error fetching analysis history: ", error);
+        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
+    }
+}
+
+export async function getAnalysisById(userId: string, analysisId: string): Promise<{ success: true, data: AnalysisRecord } | { success: false, error: string }> {
+    if (!userId) {
+        return { success: false, error: "User not authenticated." };
+    }
+    if (!analysisId) {
+        return { success: false, error: "Analysis ID is missing." };
+    }
+
+    try {
+        const analysisDocRef = doc(firestore, 'analyses', analysisId);
+        const docSnap = await getDoc(analysisDocRef);
+
+        if (!docSnap.exists()) {
+            return { success: false, error: "Analysis not found." };
+        }
+
+        const data = docSnap.data();
+
+        // Security check: ensure the user requesting the doc is the one who owns it
+        if (data.userId !== userId) {
+            return { success: false, error: "You are not authorized to view this analysis." };
+        }
+
+        const analysisRecord: AnalysisRecord = {
+            id: docSnap.id,
+            createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
+            pitchDeckFileName: data.pitchDeckFileName || 'Untitled Analysis',
+            results: data.results,
+        };
+
+        return { success: true, data: analysisRecord };
+
+    } catch (error) {
+        console.error("Error fetching analysis by ID: ", error);
+        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
+    }
+}
+
+export async function getPublicStartups(): Promise<{ success: true, data: any[] } | { success: false, error: string }> {
+    try {
+        // This is a placeholder. In Stage 3, we'll fetch from a 'startups' collection.
+        const mockStartups = [
+            { id: '1', companyName: 'QuantumLeap AI', tagline: 'Next-gen AI for enterprise.', description: 'Providing advanced AI solutions for data-heavy industries.' },
+            { id: '2', companyName: 'EcoSustain', tagline: 'Sustainable packaging solutions.', description: 'Creating biodegradable packaging materials to reduce plastic waste.' },
+            { id: '3', companyName: 'HealthSphere', tagline: 'Personalized digital health.', description: 'A mobile platform for personalized fitness and nutrition plans.' }
+        ];
+        return { success: true, data: mockStartups };
+    } catch (error) {
+        console.error("Error fetching public startups: ", error);
         return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
     }
 }

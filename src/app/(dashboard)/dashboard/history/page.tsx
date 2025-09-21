@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { getAnalysisHistory, AnalysisRecord } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText } from 'lucide-react';
+import { Loader2, FileText, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function HistoryPage() {
@@ -32,15 +32,7 @@ export default function HistoryPage() {
 
   return (
     <div className="p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold font-headline">Analysis History</h1>
-          <p className="text-muted-foreground">Review your past startup analyses.</p>
-        </div>
-        <Link href="/dashboard">
-          <Button variant="outline">Back to Dashboard</Button>
-        </Link>
-      </div>
+        <h1 className="text-3xl font-bold font-headline mb-6">Analysis History</h1>
 
       <Card>
         <CardHeader>
@@ -66,17 +58,19 @@ export default function HistoryPage() {
           ) : (
             <ul className="space-y-4">
               {history.map((item) => (
-                <li key={item.id} className="border p-4 rounded-lg flex items-center justify-between hover:bg-muted/50 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <FileText className="w-6 h-6 text-primary" />
-                    <div>
-                      <p className="font-semibold">{item.pitchDeckFileName}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Analyzed on {new Date(item.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  <Button variant="secondary" size="sm" disabled>View Details</Button>
+                <li key={item.id}>
+                    <Link href={`/dashboard/history/${item.id}`} className="block border p-4 rounded-lg flex items-center justify-between hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-4">
+                            <FileText className="w-6 h-6 text-primary" />
+                            <div>
+                            <p className="font-semibold">{item.pitchDeckFileName}</p>
+                            <p className="text-sm text-muted-foreground">
+                                Analyzed on {new Date(item.createdAt).toLocaleDateString()}
+                            </p>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                    </Link>
                 </li>
               ))}
             </ul>

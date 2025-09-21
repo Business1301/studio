@@ -5,13 +5,15 @@ import { useAuth } from '@/contexts/auth-context';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { SidebarTrigger } from './ui/sidebar';
 
 export default function Header() {
   const { user, signIn, signOut } = useAuth();
 
   return (
-    <header className="border-b bg-card">
+    <header className="border-b bg-card sticky top-0 z-20">
       <div className="container mx-auto flex items-center h-16 px-4 md:px-8">
+        {user && <SidebarTrigger className="mr-2 md:hidden" />}
         <BrainCircuit className="h-7 w-7 text-primary" />
         <h1 className="ml-3 text-xl font-bold font-headline tracking-tighter text-foreground">
           AnalystAI

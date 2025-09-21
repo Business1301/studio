@@ -28,7 +28,7 @@ export default function AnalystDashboard() {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  const handleFormSubmit = async (pitchDeckDataUri: string, linkedInUrls: string[]) => {
+  const handleFormSubmit = async (pitchDeckDataUri: string, linkedInUrls: string[], pitchDeckFile: File | null) => {
     setIsLoading(true);
     setAnalysisResults(null);
     setAnalysisState({
@@ -37,7 +37,7 @@ export default function AnalystDashboard() {
       risk: { status: 'running' },
     });
 
-    const response = await performAnalysis(user?.uid ?? null, pitchDeckDataUri, linkedInUrls);
+    const response = await performAnalysis(user?.uid ?? null, pitchDeckDataUri, linkedInUrls, pitchDeckFile?.name ?? 'Pitch Deck');
     
     setIsLoading(false);
     if (response.success) {
