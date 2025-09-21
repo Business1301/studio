@@ -6,7 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { setUserRole } from '@/app/actions';
 import { auth, firestore } from '@/lib/firebase/client-app';
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, updateProfile, User, signInWithCredential, EmailAuthProvider } from 'firebase/auth';
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, updateProfile, User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 
@@ -71,24 +71,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
+        // On successful sign-in, the onAuthStateChanged listener will handle user state
+        // and potential redirects if role is already set. If not, they go to dashboard
+        // and might be redirected from there.
         router.push('/dashboard');
     } catch (error: any) {
+        // Special handling for the admin user to auto-create it.
         if (error.code === 'auth/user-not-found' && email === 'admin@example.com') {
             try {
-                // If the admin user doesn't exist, create it and then sign in.
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                 await updateProfile(userCredential.user, { displayName: 'Admin', photoURL: `https://i.pravatar.cc/150?u=admin@example.com` });
+                
+                // Set user role in Firestore
                 await setDoc(doc(firestore, 'users', userCredential.user.uid), {
                     email: userCredential.user.email,
                     displayName: 'Admin',
                     role: 'investor'
                 });
+
+                // The onAuthStateChanged listener will pick up the new user.
                 router.push('/dashboard');
-            } catch (creationError) {
+
+            } catch (creationError: any) {
                  toast({
                     variant: 'destructive',
                     title: 'Admin setup failed',
-                    description: creationError instanceof Error ? creationError.message : 'Could not create admin user.',
+                    description: creationError.message || 'Could not create the admin user.',
                 });
                 setLoading(false);
                 throw creationError;
@@ -120,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             displayName: displayName,
         });
 
+        // onAuthStateChanged will handle setting the user, then we redirect.
         router.push('/welcome');
         
       } catch(error) {
