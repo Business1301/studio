@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname, useRouter } from 'next/navigation';
-import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase/client-app';
 
 // This is a mock user interface. In a real app, this would be more detailed.
@@ -58,7 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const updatedUser: AppUser = { ...parsedUser, role: dbUser.role };
             
             // Sync localStorage and state
-            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+            if (JSON.stringify(updatedUser) !== localStorage.getItem(USER_STORAGE_KEY)) {
+                localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+            }
             setUser(updatedUser);
   
             // Handle redirection based on role
@@ -95,35 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async () => {
     setLoading(true);
-    try {
-        const userDocRef = doc(firestore, 'users', MOCK_USER.uid);
-        let docSnap = await getDoc(userDocRef);
-
-        if (!docSnap.exists()) {
-            await setDoc(userDocRef, {
-                email: MOCK_USER.email,
-                displayName: MOCK_USER.displayName,
-                photoURL: MOCK_USER.photoURL,
-                createdAt: new Date(),
-                role: null
-            });
-            docSnap = await getDoc(userDocRef);
-        }
-
-        const dbUser = docSnap.data();
-        const finalUser: AppUser = { ...MOCK_USER, role: dbUser?.role };
-
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
-        setUser(finalUser); // This will trigger the useEffect in the Home page for redirection
-        
-        toast({ title: 'Signed in successfully!' });
-
-    } catch (error) {
-      console.error("Error in mock sign-in: ", error);
-      toast({ variant: 'destructive', title: 'Sign in failed', description: 'Could not sign in. Please try again.' });
-    } finally {
-        // The onSnapshot will handle setting loading to false
-    }
+    // This is now a simplified, instant mock sign-in.
+    // It simulates a login without any slow database calls.
+    const finalUser: AppUser = { ...MOCK_USER, role: undefined }; // Start without a role
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
+    setUser(finalUser);
+    toast({ title: 'Signed in successfully!' });
+    // The useEffect will handle redirection to /welcome, and then setLoading(false)
   };
 
   const signOut = async () => {
