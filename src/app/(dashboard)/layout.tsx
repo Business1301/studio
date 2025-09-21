@@ -71,7 +71,7 @@ export default function DashboardLayout({
                             )}
                              <SidebarMenuItem>
                                 <Link href="/dashboard/history" passHref>
-                                    <SidebarMenuButton isActive={isActive('/dashboard/history')}><History />History</SidebarMenuButton-c>
+                                    <SidebarMenuButton isActive={isActive('/dashboard/history')}><History />History</SidebarMenuButton>
                                 </Link>
                             </SidebarMenuItem>
                         </SidebarMenu>
