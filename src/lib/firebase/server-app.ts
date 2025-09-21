@@ -13,8 +13,9 @@ const adminApp = !getApps().length
       serviceAccount
         ? {
             credential: cert(serviceAccount),
+            projectId: 'studio-2983602854-5dec5',
           }
-        : undefined
+        : { projectId: 'studio-2983602854-5dec5' }
     )
   : getApp();
 

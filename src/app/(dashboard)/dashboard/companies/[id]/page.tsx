@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { getCompanyById, Company, getAnalysisById, AnalysisRecord } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, ArrowLeft, Building, Link as LinkIcon, Calendar, PenSquare, FileText, ChevronRight } from 'lucide-react';
+import { Loader2, ArrowLeft, Building, Link as LinkIcon, Calendar, PenSquare, FileText, ChevronRight, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
