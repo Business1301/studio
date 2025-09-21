@@ -12,19 +12,26 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
+    // If the user is logged in, redirect them to the dashboard.
     if (!loading && user) {
-      router.push('/dashboard');
+      if (user.role) {
+        router.push('/dashboard');
+      } else {
+        router.push('/welcome');
+      }
     }
   }, [user, loading, router]);
 
+  // Show a loader ONLY while the initial auth state is being determined OR if a user object exists (which means a redirect is imminent).
   if (loading || user) {
     return (
-        <div className="flex h-screen w-full items-center justify-center">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-      );
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
   }
 
+  // If not loading and no user, show the landing page.
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
