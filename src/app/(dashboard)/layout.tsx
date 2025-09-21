@@ -82,11 +82,13 @@ export default function DashboardLayout({
                                 </>
                             )}
                              {user.role === 'startup' && (
-                                <SidebarMenuItem>
-                                    <Link href="/dashboard/my-teams" passHref>
-                                        <SidebarMenuButton isActive={isActive('/dashboard/my-teams')}><Users />My Teams</SidebarMenuButton>
-                                    </Link>
-                                </SidebarMenuItem>
+                                <>
+                                    <SidebarMenuItem>
+                                        <Link href="/dashboard/my-teams" passHref>
+                                            <SidebarMenuButton isActive={isActive('/dashboard/my-teams')}><Users />My Teams</SidebarMenuButton>
+                                        </Link>
+                                    </SidebarMenuItem>
+                                </>
                             )}
                         </SidebarMenu>
                     </SidebarContent>

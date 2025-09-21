@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
 
     // Special client-side only logic for demo logins
-    if (email === 'admin@example.com') {
+    if (email === 'admin@example.com' || email === 'investor@example.com') {
         const adminUser: AppUser = {
             uid: 'admin-user',
             displayName: 'Admin Investor',
