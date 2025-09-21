@@ -71,16 +71,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
         await signInWithEmailAndPassword(auth, email, password);
-        // onAuthStateChanged will handle setting user state and loading will be updated.
-        // The main layout effect will handle routing.
         router.push('/dashboard');
-    } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Sign-in failed',
-            description: error instanceof Error ? error.message : 'Invalid email or password.',
-        });
-        throw error;
+    } catch (error: any) {
+        // If it's the admin user and the error is "user-not-found", create the user.
+        if (email === 'admin@example.com' && error.code === 'auth/user-not-found') {
+            try {
+                await signUp(email, password, 'Admin');
+                // The signUp function will redirect, so no need to do anything else here.
+                // It will automatically log the user in.
+            } catch (signUpError) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Admin Creation Failed',
+                    description: signUpError instanceof Error ? signUpError.message : 'Could not create admin user.',
+                });
+                throw signUpError;
+            }
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Sign-in failed',
+                description: error.message || 'Invalid email or password.',
+            });
+            throw error;
+        }
     } finally {
         setLoading(false);
     }
@@ -101,8 +115,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             displayName: displayName,
         });
 
-        // onAuthStateChanged will handle setting the user and redirecting
-        router.push('/welcome');
+        // For admin user, pre-select the role.
+        if (email === 'admin@example.com') {
+            await setUserRole(userCredential.user.uid, 'investor');
+            // Manually set the user state to include the role, as onAuthStateChanged might not have run yet.
+            const appUser: AppUser = {
+                uid: userCredential.user.uid,
+                displayName: displayName,
+                email: email,
+                photoURL: `https://i.pravatar.cc/150?u=${email}`,
+                role: 'investor',
+            };
+            setUser(appUser);
+            router.push('/dashboard');
+        } else {
+            router.push('/welcome');
+        }
         
       } catch(error) {
          toast({

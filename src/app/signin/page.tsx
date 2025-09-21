@@ -39,11 +39,7 @@ export default function SignInPage() {
     try {
         await signIn('admin@example.com', 'password');
     } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Admin Sign-in Failed',
-            description: 'Please sign up with admin@example.com and password first.',
-        });
+        // The auth context now handles showing the toast for general errors
         setAdminLoading(false);
     }
   }
