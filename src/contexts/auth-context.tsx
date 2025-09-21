@@ -5,8 +5,9 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { setUserRole } from '@/app/actions';
-import { auth } from '@/lib/firebase/client-app';
+import { auth, firestore } from '@/lib/firebase/client-app';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, updateProfile, User } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 
 // This is a mock user interface. In a real app, this would be more detailed.
@@ -21,7 +22,7 @@ export interface AppUser {
 interface AuthContextType {
   user: AppUser | null;
   loading: boolean;
-  signIn: () => Promise<void>; // This will now be for demo user
+  signIn: () => Promise<void>; 
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   selectRole: (role: 'investor' | 'startup') => Promise<void>;
@@ -29,16 +30,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// A simple mock user for demonstration purposes
-const MOCK_USER_ID = "mock-user-123";
-const MOCK_USER: AppUser = {
-    uid: MOCK_USER_ID,
-    displayName: 'Demo User',
-    email: 'demo.user@example.com',
-    photoURL: 'https://i.pravatar.cc/150?u=demo-user',
-};
-
-const USER_STORAGE_KEY = 'analystai_user';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
@@ -46,57 +37,105 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
 
-  useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem(USER_STORAGE_KEY);
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
+   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+        const userDoc = await getDoc(userDocRef);
+        
+        let role: 'investor' | 'startup' | undefined = undefined;
+
+        if (userDoc.exists()) {
+            role = userDoc.data().role;
+        }
+
+        const appUser: AppUser = {
+            uid: firebaseUser.uid,
+            displayName: firebaseUser.displayName,
+            email: firebaseUser.email,
+            photoURL: firebaseUser.photoURL,
+            role: role,
+        };
+        setUser(appUser);
+
+      } else {
+        setUser(null);
       }
-    } catch (e) {
-      console.error('Failed to parse user from localStorage', e);
-      localStorage.removeItem(USER_STORAGE_KEY);
-    } finally {
       setLoading(false);
-    }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const signIn = async () => {
-    // This is a simplified, instant mock sign-in for the demo user.
-    const finalUser: AppUser = { ...MOCK_USER, role: 'investor' }; // Default demo user to investor
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
-    setUser(finalUser);
-    router.push('/dashboard');
+    // For simplicity, we'll use a demo user login.
+    setLoading(true);
+    try {
+        // Create the user if they don't exist
+        try {
+            await createUserWithEmailAndPassword(auth, 'demo@example.com', 'password');
+        } catch (e: any) {
+            // Ignore if user already exists
+            if (e.code !== 'auth/email-already-in-use') {
+                throw e;
+            }
+        }
+        await signInWithEmailAndPassword(auth, 'demo@example.com', 'password');
+        // Let onAuthStateChanged handle the rest
+        router.push('/dashboard');
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Sign-in failed',
+            description: error instanceof Error ? error.message : 'An unknown error occurred.',
+        });
+    } finally {
+        setLoading(false);
+    }
   };
 
   const signUp = async (email: string, password: string, displayName: string) => {
-      // In a real app, you'd use Firebase Auth. For now, we'll simulate.
-      console.log("Simulating sign up for:", {email, displayName});
-      const newUser: AppUser = {
-          uid: `user_${Date.now()}`,
-          email,
-          displayName,
-          photoURL: `https://i.pravatar.cc/150?u=${email}`,
-          role: undefined,
-      };
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));
-      setUser(newUser);
-      router.push('/welcome');
+      setLoading(true);
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(userCredential.user, { 
+            displayName,
+            photoURL: `https://i.pravatar.cc/150?u=${email}`
+        });
+
+        // Create a user doc to store role later
+        await setDoc(doc(firestore, 'users', userCredential.user.uid), {
+            email: userCredential.user.email,
+            displayName: displayName,
+        });
+
+        // onAuthStateChanged will handle setting the user and redirecting
+        router.push('/welcome');
+        
+      } catch(error) {
+         toast({
+            variant: 'destructive',
+            title: 'Sign-up failed',
+            description: error instanceof Error ? error.message : 'An unknown error occurred.',
+        });
+        throw error;
+      } finally {
+          setLoading(false);
+      }
   };
   
   const selectRole = async (role: 'investor' | 'startup') => {
     if (!user) return;
     
-    // This is now instant. We are not waiting for a slow database call.
+    await setUserRole(user.uid, role);
     const updatedUser = { ...user, role };
-    await setUserRole(user.uid, role); // Still update the backend, but don't wait for it on the client.
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
     setUser(updatedUser);
     router.push('/dashboard');
   };
 
 
   const signOut = async () => {
-    localStorage.removeItem(USER_STORAGE_KEY);
+    await firebaseSignOut(auth);
     setUser(null);
     toast({ title: 'Signed out successfully.' });
     router.push('/'); 

@@ -365,7 +365,7 @@ export async function addCompany(userId: string, companyName: string, tagline: s
     try {
         const newCompanyData = {
             name: companyName,
-            tagline,
+            tagline: tagline,
             investorId: userId,
             description: `This is a newly added company. Please fill out the description.`,
             website: 'https://example.com',
