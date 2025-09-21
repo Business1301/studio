@@ -1,18 +1,19 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
-import { getPublicStartups } from '@/app/actions';
+import { getPublicStartups, PublicStartup } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, Telescope, Building, ArrowLeft } from 'lucide-react';
+import { Loader2, Telescope, Building, ArrowLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DiscoverPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [startups, setStartups] = useState<any[]>([]);
+  const [startups, setStartups] = useState<PublicStartup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,27 +82,25 @@ export default function DiscoverPage() {
               <p className="text-sm text-muted-foreground">Check back later for new opportunities.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <ul className="space-y-4">
               {startups.map((startup) => (
-                <Card key={startup.id} className="flex flex-col">
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                        <div>
-                            <CardTitle className="font-headline text-lg">{startup.companyName}</CardTitle>
-                            <CardDescription className="mt-1">{startup.tagline}</CardDescription>
-                        </div>
-                        <Building className="w-6 h-6 text-primary" />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex-grow">
-                    <p className="text-sm text-muted-foreground">{startup.description}</p>
-                  </CardContent>
-                  <div className="p-4 pt-0">
-                    <Button variant="outline" className="w-full" disabled>View Details</Button>
-                  </div>
-                </Card>
+                <li key={startup.id}>
+                  <Link href={`/dashboard/discover/${startup.id}`} className="block border p-4 rounded-lg flex items-center justify-between hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-4">
+                          <Building className="w-6 h-6 text-primary" />
+                          <div>
+                              <p className="font-semibold font-headline text-lg">{startup.companyName}</p>
+                              <p className="text-sm text-muted-foreground">{startup.tagline}</p>
+                          </div>
+                      </div>
+                      <div className='flex items-center gap-2'>
+                        <span className='hidden sm:block text-sm'>View Details</span>
+                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </CardContent>
       </Card>
