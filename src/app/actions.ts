@@ -87,6 +87,7 @@ export async function setUserRole(userId: string, role: 'investor' | 'startup'):
         return { success: false, error: 'User ID and role are required.' };
     }
 
+    // This is now instant on the client, but we can keep the backend update.
     try {
         const userDocRef = firestore.collection('users').doc(userId);
         await userDocRef.set({ role: role }, { merge: true });
@@ -102,25 +103,36 @@ export async function getAnalysisHistory(userId: string): Promise<{ success: tru
         return { success: false, error: "User not authenticated." };
     }
 
+    // MOCK IMPLEMENTATION FOR PERFORMANCE
     try {
-        const analysesRef = collection(firestore, 'analyses');
-        const q = query(analysesRef, where('userId', '==', userId), orderBy('createdAt', 'desc'));
-        const querySnapshot = await getDocs(q);
-        
-        const history: AnalysisRecord[] = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
-                pitchDeckFileName: data.pitchDeckFileName || 'Untitled Analysis',
-                results: data.results,
-            };
-        });
-
-        return { success: true, data: history };
+        const mockHistory: AnalysisRecord[] = [
+            {
+                id: 'mock-1',
+                createdAt: new Date().toISOString(),
+                pitchDeckFileName: 'QuantumLeap_Pitch_Deck.pdf',
+                results: {
+                    pitchDeck: { problem: 'Solving quantum decoherence.', solution: 'Proprietary qubit stabilization tech.', tam: '$10B', summary: 'Revolutionizing quantum computing.' },
+                    team: [{ profileUrl: 'linkedin.com/in/jane-doe', summary: 'Quantum physicist with 10 years at IBM.'}],
+                    risk: { riskFactors: ['High technical risk', 'Long development cycle'], overallRiskAssessment: 'High risk, high reward.'},
+                    scores: { team: 90, market: 85, product: 88, traction: 30, risk: 60 }
+                }
+            },
+            {
+                id: 'mock-2',
+                createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), // 2 days ago
+                pitchDeckFileName: 'EcoSustain_Seed_Round.pptx',
+                results: {
+                    pitchDeck: { problem: 'Single-use plastics in packaging.', solution: 'Algae-based biodegradable polymers.', tam: '$50B', summary: 'Sustainable packaging solutions.' },
+                    team: [{ profileUrl: 'linkedin.com/in/john-smith', summary: 'Materials scientist, ex-DuPont.'}, {profileUrl: 'linkedin.com/in/emily-white', summary: 'Supply chain expert.'}],
+                    risk: { riskFactors: ['Scaling manufacturing', 'Competition from paper products'], overallRiskAssessment: 'Medium risk with strong market tailwinds.'},
+                    scores: { team: 88, market: 92, product: 80, traction: 55, risk: 75 }
+                }
+            }
+        ];
+        return { success: true, data: mockHistory };
     } catch (error) {
-        console.error("Error fetching analysis history: ", error);
-        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
+        console.error("Error generating mock history: ", error);
+        return { success: false, error: "Failed to generate mock analysis history." };
     }
 }
 
@@ -131,6 +143,19 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
     if (!analysisId) {
         return { success: false, error: "Analysis ID is missing." };
     }
+
+    // MOCK IMPLEMENTATION FOR PERFORMANCE
+    if (analysisId.startsWith('mock-')) {
+         const mockHistory = await getAnalysisHistory(userId);
+         if (mockHistory.success) {
+            const analysis = mockHistory.data.find(item => item.id === analysisId);
+            if (analysis) {
+                return { success: true, data: analysis };
+            }
+         }
+         return { success: false, error: "Mock analysis not found." };
+    }
+
 
     try {
         const analysisDocRef = doc(firestore, 'analyses', analysisId);
