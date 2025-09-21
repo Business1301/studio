@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 
 export default function Header() {
-  const { user, signInWithGoogle, signOut } = useAuth();
+  const { user, signIn, signOut } = useAuth();
 
   return (
     <header className="border-b bg-card">
@@ -44,9 +44,9 @@ export default function Header() {
                 </DropdownMenuContent>
               </DropdownMenu>
           ) : (
-            <Button onClick={signInWithGoogle} variant="outline">
+            <Button onClick={signIn} variant="outline">
               <LogIn className="mr-2 h-4 w-4" />
-              Sign In with Google
+              Sign In
             </Button>
           )}
         </div>

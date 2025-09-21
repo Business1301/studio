@@ -1,27 +1,39 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, User as FirebaseUser, signOut as firebaseSignOut } from 'firebase/auth';
-import { firebaseApp, firestore } from '@/lib/firebase/client-app';
 import { useToast } from '@/hooks/use-toast';
-import { doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
 import { usePathname, useRouter } from 'next/navigation';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
+import { firestore } from '@/lib/firebase/client-app';
 
-export interface AppUser extends FirebaseUser {
+// This is a mock user interface. In a real app, this would be more detailed.
+export interface AppUser {
+    uid: string;
+    displayName: string | null;
+    email: string | null;
+    photoURL: string | null;
     role?: 'investor' | 'startup';
 }
 
 interface AuthContextType {
   user: AppUser | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const auth = getAuth(firebaseApp);
-const provider = new GoogleAuthProvider();
+// A simple mock user for demonstration purposes
+const MOCK_USER_ID = "mock-user-123";
+const MOCK_USER: AppUser = {
+    uid: MOCK_USER_ID,
+    displayName: 'Demo User',
+    email: 'demo.user@example.com',
+    photoURL: 'https://i.pravatar.cc/150?u=demo-user',
+};
+
+const USER_STORAGE_KEY = 'analystai_user';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
@@ -31,94 +43,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      if (firebaseUser) {
-        const userDocRef = doc(firestore, 'users', firebaseUser.uid);
-        
-        const unsubFromDoc = onSnapshot(userDocRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const userData = docSnap.data();
-                const appUser: AppUser = { ...firebaseUser, role: userData.role };
-                setUser(appUser);
-
-                if (userData.role) {
-                    if (pathname === '/welcome' || pathname === '/') {
-                        router.push('/dashboard');
-                    }
+    try {
+      const storedUser = localStorage.getItem(USER_STORAGE_KEY);
+      if (storedUser) {
+        const parsedUser: AppUser = JSON.parse(storedUser);
+        const userDocRef = doc(firestore, 'users', parsedUser.uid);
+        const unsub = onSnapshot(userDocRef, (docSnap) => {
+            if(docSnap.exists()){
+                const dbUser = docSnap.data();
+                const updatedUser = {...parsedUser, role: dbUser.role};
+                setUser(updatedUser);
+                localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+                
+                if (dbUser.role) {
+                    if (pathname === '/welcome' || pathname === '/') router.push('/dashboard');
                 } else {
-                    if (pathname !== '/welcome') {
-                        router.push('/welcome');
-                    }
+                    if (pathname !== '/welcome') router.push('/welcome');
                 }
-            } else {
-                // This case handles brand-new users that don't have a doc yet.
-                // We set a temporary user object without a role and redirect.
-                const newUser: AppUser = { ...firebaseUser, role: undefined };
-                setUser(newUser);
-                router.push('/welcome');
             }
             setLoading(false);
-        }, (error) => {
-            console.error("Error in user doc snapshot:", error);
-            setUser(null);
-            setLoading(false);
         });
-
-        return () => unsubFromDoc();
-
+        return () => unsub();
       } else {
-        setUser(null);
         setLoading(false);
-        if (pathname.startsWith('/dashboard') || pathname.startsWith('/welcome')) {
-            router.push('/');
-        }
       }
-    });
+    } catch (e) {
+      console.error('Failed to parse user from localStorage', e);
+      setLoading(false);
+    }
+  }, [pathname, router]);
 
-    return () => unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const signInWithGoogle = async () => {
+  const signIn = async () => {
     setLoading(true);
     try {
-      const result = await signInWithPopup(auth, provider);
-      const firebaseUser = result.user;
-      const userDocRef = doc(firestore, 'users', firebaseUser.uid);
-      const docSnap = await getDoc(userDocRef);
+        const userDocRef = doc(firestore, 'users', MOCK_USER.uid);
+        let docSnap = await getDoc(userDocRef);
 
-      if (!docSnap.exists()) {
-        await setDoc(userDocRef, {
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName,
-            photoURL: firebaseUser.photoURL,
-            createdAt: new Date(),
-            role: null
-        });
-      }
-      toast({ title: 'Signed in successfully!' });
-      // The onAuthStateChanged listener will handle routing from here.
+        if (!docSnap.exists()) {
+            await setDoc(userDocRef, {
+                email: MOCK_USER.email,
+                displayName: MOCK_USER.displayName,
+                photoURL: MOCK_USER.photoURL,
+                createdAt: new Date(),
+                role: null
+            });
+            docSnap = await getDoc(userDocRef);
+        }
+
+        const dbUser = docSnap.data();
+        const finalUser: AppUser = { ...MOCK_USER, role: dbUser?.role };
+
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
+        setUser(finalUser);
+        
+        toast({ title: 'Signed in successfully!' });
+
+        if (finalUser.role) {
+            router.push('/dashboard');
+        } else {
+            router.push('/welcome');
+        }
     } catch (error) {
-      console.error("Error signing in with Google: ", error);
-      toast({ variant: 'destructive', title: 'Sign in failed', description: 'Could not sign in with Google. Please try again.' });
-      setLoading(false);
+      console.error("Error in mock sign-in: ", error);
+      toast({ variant: 'destructive', title: 'Sign in failed', description: 'Could not sign in. Please try again.' });
+    } finally {
+        setLoading(false);
     }
   };
 
   const signOut = async () => {
-    try {
-      await firebaseSignOut(auth);
-      // The onAuthStateChanged listener will handle setting user to null and routing.
-      toast({ title: 'Signed out successfully.' });
-      router.push('/'); 
-    } catch (error) {
-      console.error("Error signing out: ", error);
-      toast({ variant: 'destructive', title: 'Sign out failed' });
-    }
+    localStorage.removeItem(USER_STORAGE_KEY);
+    setUser(null);
+    toast({ title: 'Signed out successfully.' });
+    router.push('/'); 
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );
