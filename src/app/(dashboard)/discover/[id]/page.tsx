@@ -41,7 +41,7 @@ export default function PublicStartupDetailPage() {
       };
       fetchStartup();
     }
-  }, [user, id]);
+  }, [user, id, router]);
 
   if (authLoading || !user || user.role !== 'investor') {
     return (
@@ -113,7 +113,7 @@ export default function PublicStartupDetailPage() {
              <InfoCard icon={<Users className="w-6 h-6 text-primary" />} title="Founders">
                 <ul className="space-y-4">
                     {startup.founders.map(founder => (
-                        <li key={founder.name} className="flex flex-col sm:flex-row gap-4">
+                        <li key={founder.id} className="flex flex-col sm:flex-row gap-4">
                             <div className="flex-grow">
                                 <p className="font-semibold text-foreground">{founder.name}</p>
                                 <p className="mt-1">{founder.bio}</p>

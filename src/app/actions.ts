@@ -46,6 +46,13 @@ export type Company = {
     investorId: string;
 };
 
+export type Founder = {
+    id: string;
+    name: string;
+    linkedIn: string;
+    bio: string;
+};
+
 export type PublicStartup = {
     id: string;
     companyName: string;
@@ -53,7 +60,8 @@ export type PublicStartup = {
     description: string;
     problem: string;
     solution: string;
-    founders: { name: string; linkedIn: string; bio: string }[];
+    founderIds: string[]; // <-- Changed from nested object to IDs
+    founders: Founder[]; // <-- To be populated after fetching
 };
 
 
@@ -187,17 +195,20 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
     }
 }
 
-const MOCK_PUBLIC_STARTUPS: Omit<PublicStartup, 'id'>[] = [
+const MOCK_FOUNDERS: Record<string, Omit<Founder, 'id'>> = {
+    'evelyn_reed': { name: 'Dr. Evelyn Reed', linkedIn: 'https://linkedin.com/in/evelynreed', bio: 'PhD in Quantum Computing from MIT. Former research scientist at Google AI, specializing in optimization algorithms.' },
+    'marcus_chen': { name: 'Marcus Chen', linkedIn: 'https://linkedin.com/in/marcuschen', bio: 'Serial entrepreneur with two successful exits in the enterprise SaaS space. Expert in product scaling and market strategy.' },
+    'sofia_rossi': { name: 'Dr. Sofia Rossi', linkedIn: 'https://linkedin.com/in/sofiarossi', bio: 'Post-doc in Synthetic Biology from Stanford. Leading expert in metabolic engineering with over 15 patents.' },
+};
+
+const MOCK_PUBLIC_STARTUPS: Omit<PublicStartup, 'id' | 'founders'>[] = [
     {
         companyName: 'QuantumLeap AI',
         tagline: 'Next-gen AI for enterprise automation.',
         description: 'QuantumLeap AI provides a revolutionary platform that leverages quantum-inspired algorithms to optimize complex business processes, delivering unprecedented efficiency and cost savings.',
         problem: 'Enterprises struggle with large-scale optimization problems that are too complex for traditional computing, leading to inefficiency and missed opportunities.',
         solution: 'Our AI platform uses quantum-inspired techniques to tackle optimization challenges in logistics, finance, and manufacturing, providing solutions orders of magnitude faster than existing methods.',
-        founders: [
-            { name: 'Dr. Evelyn Reed', linkedIn: 'https://linkedin.com/in/evelynreed', bio: 'PhD in Quantum Computing from MIT. Former research scientist at Google AI, specializing in optimization algorithms.' },
-            { name: 'Marcus Chen', linkedIn: 'https://linkedin.com/in/marcuschen', bio: 'Serial entrepreneur with two successful exits in the enterprise SaaS space. Expert in product scaling and market strategy.' },
-        ],
+        founderIds: ['evelyn_reed', 'marcus_chen'],
     },
     {
         companyName: 'BioSynth',
@@ -205,45 +216,47 @@ const MOCK_PUBLIC_STARTUPS: Omit<PublicStartup, 'id'>[] = [
         description: 'BioSynth engineers microorganisms to produce high-performance, biodegradable plastics from renewable resources, aiming to eliminate petroleum-based plastic pollution.',
         problem: 'The world is drowning in plastic waste that takes centuries to decompose. Current recycling methods are inefficient and cannot keep up with production.',
         solution: 'We have engineered bacteria that convert organic waste into a versatile biopolymer that can replace traditional plastics in packaging, textiles, and more. Our materials are 100% compostable.',
-        founders: [
-            { name: 'Dr. Sofia Rossi', linkedIn: 'https://linkedin.com/in/sofiarossi', bio: 'Post-doc in Synthetic Biology from Stanford. Leading expert in metabolic engineering with over 15 patents.' },
-        ],
+        founderIds: ['sofia_rossi'],
     },
 ];
 
 async function seedPublicStartups() {
-    console.log('Seeding public startups...');
+    console.log('Seeding public startups and founders...');
     const batch = firestore.batch();
+
+    // Seed founders
+    for (const [id, founderData] of Object.entries(MOCK_FOUNDERS)) {
+        const docRef = firestore.collection('founders').doc(id);
+        batch.set(docRef, founderData);
+    }
+    
+    // Seed startups
     MOCK_PUBLIC_STARTUPS.forEach((startup) => {
         const docRef = firestore.collection('publicStartups').doc(); // Auto-generate ID
         batch.set(docRef, startup);
     });
+
     await batch.commit();
-    console.log(`${MOCK_PUBLIC_STARTUPS.length} public startups seeded.`);
+    console.log(`${MOCK_PUBLIC_STARTUPS.length} public startups and ${Object.keys(MOCK_FOUNDERS).length} founders seeded.`);
 }
 
 
 export async function getPublicStartups(): Promise<{ success: true, data: PublicStartup[] } | { success: false, error: string }> {
      try {
         const startupsCollection = firestore.collection('publicStartups');
-        const querySnapshot = await startupsCollection.get();
+        let querySnapshot = await startupsCollection.get();
         
         if (querySnapshot.empty) {
-            // If the collection is empty, seed it with mock data
             await seedPublicStartups();
-            // Fetch again after seeding
-            const seededSnapshot = await startupsCollection.get();
-            const startups: PublicStartup[] = [];
-            seededSnapshot.forEach(doc => {
-                startups.push({ id: doc.id, ...doc.data() } as PublicStartup);
-            });
-            return { success: true, data: startups };
+            querySnapshot = await startupsCollection.get();
         }
         
-        const startups: PublicStartup[] = [];
-        querySnapshot.forEach(doc => {
-            startups.push({ id: doc.id, ...doc.data() } as PublicStartup);
-        });
+        const startups = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+            founders: [] // Will be populated later if needed on a list view
+        } as PublicStartup));
+
         return { success: true, data: startups };
     } catch (error) {
         console.error("Error fetching public startups: ", error);
@@ -253,14 +266,31 @@ export async function getPublicStartups(): Promise<{ success: true, data: Public
 
 export async function getPublicStartupById(startupId: string): Promise<{ success: true, data: PublicStartup } | { success: false, error: string }> {
     try {
-        const docRef = firestore.collection('publicStartups').doc(startupId);
-        const docSnap = await docRef.get();
+        const startupDoc = await firestore.collection('publicStartups').doc(startupId).get();
 
-        if (docSnap.exists) {
-            return { success: true, data: { id: docSnap.id, ...docSnap.data() } as PublicStartup };
-        } else {
+        if (!startupDoc.exists) {
             return { success: false, error: "Startup not found." };
         }
+
+        const startupData = startupDoc.data() as Omit<PublicStartup, 'id' | 'founders'>;
+
+        // Fetch founders
+        const founderPromises = startupData.founderIds.map(id => firestore.collection('founders').doc(id).get());
+        const founderDocs = await Promise.all(founderPromises);
+        
+        const founders = founderDocs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as Founder));
+
+        const startup: PublicStartup = {
+            id: startupDoc.id,
+            ...startupData,
+            founders,
+        };
+
+        return { success: true, data: startup };
+
     } catch (error) {
         console.error("Error fetching public startup by ID: ", error);
         return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };

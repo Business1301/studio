@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -5,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function Home() {
   const { user, loading, signIn } = useAuth();
@@ -35,11 +37,16 @@ export default function Home() {
       <div className="text-center">
         <h1 className="text-4xl font-bold font-headline">Welcome to AnalystAI</h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Click below to get started.
+          Your AI-powered startup analysis platform.
         </p>
-        <Button onClick={signIn} size="lg" className="mt-8">
-          Get Started
-        </Button>
+        <div className="mt-8 flex justify-center gap-4">
+            <Button onClick={signIn} size="lg">
+              Sign In
+            </Button>
+            <Button asChild size="lg" variant="outline">
+                <Link href="/signup">Sign Up</Link>
+            </Button>
+        </div>
       </div>
     </div>
   );
