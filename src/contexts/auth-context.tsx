@@ -43,34 +43,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
+    let unsub: (() => void) | undefined;
+  
     try {
       const storedUser = localStorage.getItem(USER_STORAGE_KEY);
       if (storedUser) {
         const parsedUser: AppUser = JSON.parse(storedUser);
+        setUser(parsedUser); // Optimistically set user from localStorage
+  
         const userDocRef = doc(firestore, 'users', parsedUser.uid);
-        const unsub = onSnapshot(userDocRef, (docSnap) => {
-            if(docSnap.exists()){
-                const dbUser = docSnap.data();
-                const updatedUser = {...parsedUser, role: dbUser.role};
-                setUser(updatedUser);
-                localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
-                
-                if (dbUser.role) {
-                    if (pathname === '/welcome' || pathname === '/') router.push('/dashboard');
-                } else {
-                    if (pathname !== '/welcome') router.push('/welcome');
-                }
+        unsub = onSnapshot(userDocRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const dbUser = docSnap.data();
+            const updatedUser: AppUser = { ...parsedUser, role: dbUser.role };
+            
+            // Sync localStorage and state
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+            setUser(updatedUser);
+  
+            // Handle redirection based on role
+            if (dbUser.role) {
+              if (pathname === '/welcome' || pathname === '/') {
+                router.push('/dashboard');
+              }
+            } else {
+              if (pathname !== '/welcome') {
+                router.push('/welcome');
+              }
             }
-            setLoading(false);
+          }
+          setLoading(false);
+        }, (error) => {
+          console.error("onSnapshot error: ", error);
+          setLoading(false);
         });
-        return () => unsub();
       } else {
         setLoading(false);
       }
     } catch (e) {
       console.error('Failed to parse user from localStorage', e);
       setLoading(false);
+      localStorage.removeItem(USER_STORAGE_KEY);
     }
+  
+    return () => {
+      if (unsub) {
+        unsub();
+      }
+    };
   }, [pathname, router]);
 
   const signIn = async () => {
@@ -94,20 +114,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const finalUser: AppUser = { ...MOCK_USER, role: dbUser?.role };
 
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
-        setUser(finalUser);
+        setUser(finalUser); // This will trigger the useEffect in the Home page for redirection
         
         toast({ title: 'Signed in successfully!' });
 
-        if (finalUser.role) {
-            router.push('/dashboard');
-        } else {
-            router.push('/welcome');
-        }
     } catch (error) {
       console.error("Error in mock sign-in: ", error);
       toast({ variant: 'destructive', title: 'Sign in failed', description: 'Could not sign in. Please try again.' });
     } finally {
-        setLoading(false);
+        // The onSnapshot will handle setting loading to false
     }
   };
 
