@@ -12,8 +12,15 @@
  * }
  */
 
-import {ai} from '@/ai/genkit';
+import {genkit} from 'genkit';
+import {googleAI} from '@genkit-ai/googleai';
 import {z} from 'genkit';
+
+// Create a dedicated AI instance configured for the powerful multimodal model.
+const multimodalAi = genkit({
+  plugins: [googleAI()],
+  model: 'googleai/gemini-1.5-pro-preview',
+});
 
 const AnalyzePitchDeckInputSchema = z.object({
   pitchDeckDataUri: z
@@ -38,15 +45,14 @@ export async function analyzePitchDeck(
   return analyzePitchDeckFlow(input);
 }
 
-const analyzePitchDeckFlow = ai.defineFlow(
+const analyzePitchDeckFlow = multimodalAi.defineFlow(
   {
     name: 'analyzePitchDeckFlow',
     inputSchema: AnalyzePitchDeckInputSchema,
     outputSchema: AnalyzePitchDeckOutputSchema,
   },
   async (input) => {
-    const { output } = await ai.generate({
-      model: 'googleai/gemini-1.5-pro-preview',
+    const { output } = await multimodalAi.generate({
       output: { schema: AnalyzePitchDeckOutputSchema },
       prompt: `You are an expert analyst reviewing startup pitch decks.
   Your goal is to extract key information to quickly assess the startup's potential.
