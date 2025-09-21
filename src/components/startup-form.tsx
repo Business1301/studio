@@ -122,7 +122,6 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
                   value={url}
                   onChange={(e) => handleUrlChange(index, e.target.value)}
                   disabled={isRunning}
-                  required
                 />
                 {linkedInUrls.length > 1 ? (
                   <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveUrlInput(index)} disabled={isRunning}>
