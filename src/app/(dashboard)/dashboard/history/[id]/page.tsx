@@ -24,6 +24,7 @@ export default function AnalysisDetailPage() {
     if (user && id) {
       const fetchAnalysis = async () => {
         setLoading(true);
+        // User ID is passed for authentication check, even with mock data
         const response = await getAnalysisById(user.uid, id);
         if (response.success) {
           setAnalysis(response.data);

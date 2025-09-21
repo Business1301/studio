@@ -98,42 +98,37 @@ export async function setUserRole(userId: string, role: 'investor' | 'startup'):
     }
 }
 
+const MOCK_HISTORY: AnalysisRecord[] = [
+    {
+        id: 'mock-1',
+        createdAt: new Date(Date.now() - 86400000 * 1).toISOString(), // 1 day ago
+        pitchDeckFileName: 'QuantumLeap_Pitch_Deck.pdf',
+        results: {
+            pitchDeck: { problem: 'Solving quantum decoherence.', solution: 'Proprietary qubit stabilization tech.', tam: '$10B', summary: 'Revolutionizing quantum computing.' },
+            team: [{ profileUrl: 'linkedin.com/in/jane-doe', summary: 'Quantum physicist with 10 years at IBM.'}],
+            risk: { riskFactors: ['High technical risk', 'Long development cycle'], overallRiskAssessment: 'High risk, high reward.'},
+            scores: { team: 90, market: 85, product: 88, traction: 30, risk: 60 }
+        }
+    },
+    {
+        id: 'mock-2',
+        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), // 3 days ago
+        pitchDeckFileName: 'EcoSustain_Seed_Round.pptx',
+        results: {
+            pitchDeck: { problem: 'Single-use plastics in packaging.', solution: 'Algae-based biodegradable polymers.', tam: '$50B', summary: 'Sustainable packaging solutions.' },
+            team: [{ profileUrl: 'linkedin.com/in/john-smith', summary: 'Materials scientist, ex-DuPont.'}, {profileUrl: 'linkedin.com/in/emily-white', summary: 'Supply chain expert.'}],
+            risk: { riskFactors: ['Scaling manufacturing', 'Competition from paper products'], overallRiskAssessment: 'Medium risk with strong market tailwinds.'},
+            scores: { team: 88, market: 92, product: 80, traction: 55, risk: 75 }
+        }
+    }
+];
+
 export async function getAnalysisHistory(userId: string): Promise<{ success: true, data: AnalysisRecord[] } | { success: false, error: string }> {
     if (!userId) {
         return { success: false, error: "User not authenticated." };
     }
-
-    // MOCK IMPLEMENTATION FOR PERFORMANCE
-    try {
-        const mockHistory: AnalysisRecord[] = [
-            {
-                id: 'mock-1',
-                createdAt: new Date().toISOString(),
-                pitchDeckFileName: 'QuantumLeap_Pitch_Deck.pdf',
-                results: {
-                    pitchDeck: { problem: 'Solving quantum decoherence.', solution: 'Proprietary qubit stabilization tech.', tam: '$10B', summary: 'Revolutionizing quantum computing.' },
-                    team: [{ profileUrl: 'linkedin.com/in/jane-doe', summary: 'Quantum physicist with 10 years at IBM.'}],
-                    risk: { riskFactors: ['High technical risk', 'Long development cycle'], overallRiskAssessment: 'High risk, high reward.'},
-                    scores: { team: 90, market: 85, product: 88, traction: 30, risk: 60 }
-                }
-            },
-            {
-                id: 'mock-2',
-                createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), // 2 days ago
-                pitchDeckFileName: 'EcoSustain_Seed_Round.pptx',
-                results: {
-                    pitchDeck: { problem: 'Single-use plastics in packaging.', solution: 'Algae-based biodegradable polymers.', tam: '$50B', summary: 'Sustainable packaging solutions.' },
-                    team: [{ profileUrl: 'linkedin.com/in/john-smith', summary: 'Materials scientist, ex-DuPont.'}, {profileUrl: 'linkedin.com/in/emily-white', summary: 'Supply chain expert.'}],
-                    risk: { riskFactors: ['Scaling manufacturing', 'Competition from paper products'], overallRiskAssessment: 'Medium risk with strong market tailwinds.'},
-                    scores: { team: 88, market: 92, product: 80, traction: 55, risk: 75 }
-                }
-            }
-        ];
-        return { success: true, data: mockHistory };
-    } catch (error) {
-        console.error("Error generating mock history: ", error);
-        return { success: false, error: "Failed to generate mock analysis history." };
-    }
+    // Return mock data instantly
+    return { success: true, data: MOCK_HISTORY };
 }
 
 export async function getAnalysisById(userId: string, analysisId: string): Promise<{ success: true, data: AnalysisRecord } | { success: false, error: string }> {
@@ -144,47 +139,15 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
         return { success: false, error: "Analysis ID is missing." };
     }
 
-    // MOCK IMPLEMENTATION FOR PERFORMANCE
-    if (analysisId.startsWith('mock-')) {
-         const mockHistory = await getAnalysisHistory(userId);
-         if (mockHistory.success) {
-            const analysis = mockHistory.data.find(item => item.id === analysisId);
-            if (analysis) {
-                return { success: true, data: analysis };
-            }
-         }
-         return { success: false, error: "Mock analysis not found." };
+    // Find the analysis in the mock data
+    const analysis = MOCK_HISTORY.find(item => item.id === analysisId);
+
+    if (analysis) {
+        return { success: true, data: analysis };
     }
 
-
-    try {
-        const analysisDocRef = doc(firestore, 'analyses', analysisId);
-        const docSnap = await getDoc(analysisDocRef);
-
-        if (!docSnap.exists()) {
-            return { success: false, error: "Analysis not found." };
-        }
-
-        const data = docSnap.data();
-
-        // Security check: ensure the user requesting the doc is the one who owns it
-        if (data.userId !== userId) {
-            return { success: false, error: "You are not authorized to view this analysis." };
-        }
-
-        const analysisRecord: AnalysisRecord = {
-            id: docSnap.id,
-            createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
-            pitchDeckFileName: data.pitchDeckFileName || 'Untitled Analysis',
-            results: data.results,
-        };
-
-        return { success: true, data: analysisRecord };
-
-    } catch (error) {
-        console.error("Error fetching analysis by ID: ", error);
-        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
-    }
+    // Fallback for non-mock data if ever needed, but for now, we return not found.
+    return { success: false, error: "Analysis not found." };
 }
 
 export async function getPublicStartups(): Promise<{ success: true, data: any[] } | { success: false, error: string }> {
