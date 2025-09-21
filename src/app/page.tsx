@@ -12,40 +12,25 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    // If the user is logged in, redirect them to the dashboard.
-    if (!loading && user) {
+    // If not loading and no user, automatically trigger sign-in
+    if (!loading && !user) {
+      signInWithGoogle();
+    }
+    // If the user is logged in, redirect them to the appropriate page.
+    else if (!loading && user) {
       if (user.role) {
         router.push('/dashboard');
       } else {
         router.push('/welcome');
       }
     }
-  }, [user, loading, router]);
+  }, [user, loading, signInWithGoogle, router]);
 
-  // Show a loader ONLY while the initial auth state is being determined OR if a user object exists (which means a redirect is imminent).
-  if (loading || user) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  // If not loading and no user, show the landing page.
+  // Show a loader while authentication is in process.
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-1 flex flex-col items-center justify-center text-center p-4">
-        <h1 className="text-4xl md:text-5xl font-extrabold font-headline tracking-tight mb-4">
-          Welcome to AnalystAI
-        </h1>
-        <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-8">
-          The platform where AI-driven insights connect visionary investors with groundbreaking startups.
-        </p>
-        <Button size="lg" onClick={signInWithGoogle}>
-          Get Started
-        </Button>
-      </main>
+    <div className="flex h-screen w-full items-center justify-center">
+      <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      <p className="ml-4 text-lg">Signing in...</p>
     </div>
   );
 }
