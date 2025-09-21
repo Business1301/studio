@@ -74,6 +74,11 @@ export default function DashboardLayout({
                                             <SidebarMenuButton isActive={isActive('/dashboard/discover')}><Telescope />Discover</SidebarMenuButton>
                                         </Link>
                                     </SidebarMenuItem>
+                                     <SidebarMenuItem>
+                                        <Link href="/dashboard/history" passHref>
+                                            <SidebarMenuButton isActive={isActive('/dashboard/history')}><History />History</SidebarMenuButton>
+                                        </Link>
+                                    </SidebarMenuItem>
                                 </>
                             )}
                              {user.role === 'startup' && (
@@ -83,11 +88,6 @@ export default function DashboardLayout({
                                     </Link>
                                 </SidebarMenuItem>
                             )}
-                             <SidebarMenuItem>
-                                <Link href="/dashboard/history" passHref>
-                                    <SidebarMenuButton isActive={isActive('/dashboard/history')}><History />History</SidebarMenuButton>
-                                </Link>
-                            </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarContent>
                 </Sidebar>
