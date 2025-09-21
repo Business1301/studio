@@ -2,9 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { usePathname, useRouter } from 'next/navigation';
-import { doc } from 'firebase/firestore';
-import { firestore } from '@/lib/firebase/client-app';
+import { useRouter } from 'next/navigation';
 import { setUserRole } from '@/app/actions';
 
 // This is a mock user interface. In a real app, this would be more detailed.
@@ -42,25 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
     try {
       const storedUser = localStorage.getItem(USER_STORAGE_KEY);
       if (storedUser) {
-        const parsedUser: AppUser = JSON.parse(storedUser);
-        setUser(parsedUser);
-
-        // Handle redirection based on role
-        if (parsedUser.role) {
-          if (pathname === '/welcome' || pathname === '/') {
-            router.push('/dashboard');
-          }
-        } else {
-          if (pathname !== '/welcome') {
-            router.push('/welcome');
-          }
-        }
+        setUser(JSON.parse(storedUser));
       }
     } catch (e) {
       console.error('Failed to parse user from localStorage', e);
@@ -68,25 +53,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [pathname, router]);
+  }, []);
 
   const signIn = async () => {
-    setLoading(true);
     // This is now a simplified, instant mock sign-in.
-    // It simulates a login without any slow database calls.
     const finalUser: AppUser = { ...MOCK_USER, role: undefined }; // Start without a role
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
     setUser(finalUser);
     router.push('/welcome');
-    setLoading(false);
   };
   
   const selectRole = async (role: 'investor' | 'startup') => {
     if (!user) return;
-
-    // We still call this to persist the role in the real database for later
-    await setUserRole(user.uid, role);
-
+    
+    // This is now instant. We are not waiting for a slow database call.
     const updatedUser = { ...user, role };
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
     setUser(updatedUser);
