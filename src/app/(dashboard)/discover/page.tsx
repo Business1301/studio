@@ -18,35 +18,34 @@ export default function DiscoverPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Redirect if not an investor
-    if (!authLoading && user && user.role !== 'investor') {
+    // Redirect if not an investor, but allow mock admin user
+    if (!authLoading && user && user.role !== 'investor' && user.uid !== 'admin-user') {
       router.push('/dashboard');
     }
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (!authLoading && user) {
-      if (user.role === 'investor') {
-        const fetchStartups = async () => {
-          setLoading(true);
-          const response = await getPublicStartups();
-          if (response.success) {
-            setStartups(response.data);
-          } else {
-            setError(response.error);
-          }
-          setLoading(false);
-        };
-        fetchStartups();
-      }
+    // Check if the user is authenticated and is either an investor or the special admin user.
+    if (!authLoading && user && (user.role === 'investor' || user.uid === 'admin-user')) {
+      const fetchStartups = async () => {
+        setLoading(true);
+        const response = await getPublicStartups();
+        if (response.success) {
+          setStartups(response.data);
+        } else {
+          setError(response.error);
+        }
+        setLoading(false);
+      };
+      fetchStartups();
     } else if (!authLoading && !user) {
-        // If there's no user and auth is done loading, maybe they aren't logged in.
-        // The main layout should handle this, but as a fallback:
+        // Fallback for non-authenticated users
         router.push('/signin');
     }
   }, [user, authLoading, router]);
 
   if (authLoading || (!user && user?.uid !== 'admin-user')) {
+    // Keep showing loader while auth is in progress
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin" />
