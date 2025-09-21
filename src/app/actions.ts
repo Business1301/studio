@@ -1,10 +1,10 @@
-
 'use server';
 
 import { analyzePitchDeck, AnalyzePitchDeckOutput } from '@/ai/flows/analyze-pitch-deck';
 import { analyzeTeamProfiles, AnalyzeTeamProfilesOutput } from '@/ai/flows/analyze-team-profiles';
 import { assessRiskFactors, AssessRiskFactorsInput, AssessRiskFactorsOutput } from '@/ai/flows/assess-risk-factors';
 import { firestore } from '@/lib/firebase/server-app';
+import { doc, updateDoc } from 'firebase/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 
 export type AnalysisResults = {
@@ -72,4 +72,19 @@ export async function performAnalysis(
     console.error('Analysis failed:', error);
     return { success: false, error: error instanceof Error ? error.message : 'An unknown error occurred during analysis.' };
   }
+}
+
+export async function setUserRole(userId: string, role: 'investor' | 'startup'): Promise<{ success: boolean; error?: string }> {
+    if (!userId || !role) {
+        return { success: false, error: 'User ID and role are required.' };
+    }
+
+    try {
+        const userDocRef = firestore.collection('users').doc(userId);
+        await userDocRef.update({ role: role });
+        return { success: true };
+    } catch (error) {
+        console.error('Error updating user role:', error);
+        return { success: false, error: error instanceof Error ? error.message : 'Failed to update user role.' };
+    }
 }
