@@ -100,6 +100,55 @@ const MOCK_COMPANIES: Company[] = [
     }
 ];
 
+export type PublicStartup = {
+    id: string;
+    companyName: string;
+    tagline: string;
+    description: string;
+    problem: string;
+    solution: string;
+    founders: { name: string; linkedIn: string; bio: string }[];
+};
+
+
+const MOCK_PUBLIC_STARTUPS: PublicStartup[] = [
+    { 
+        id: 'pub-1', 
+        companyName: 'QuantumLeap AI', 
+        tagline: 'Next-gen AI for enterprise.', 
+        description: 'Providing advanced AI solutions for data-heavy industries, focusing on quantum-inspired algorithms for optimization problems.',
+        problem: 'Classical computers are hitting their limits for complex optimization problems in logistics, finance, and drug discovery.',
+        solution: 'Our quantum-inspired algorithms run on classical hardware but mimic quantum effects to find optimal solutions orders of magnitude faster than traditional methods.',
+        founders: [
+            { name: 'Dr. Evelyn Reed', linkedIn: 'https://linkedin.com/in/evelynreed', bio: 'PhD in Quantum Computing from MIT, 10 years at IBM Quantum.' },
+            { name: 'Marcus Chen', linkedIn: 'https://linkedin.com/in/marcuschen', bio: 'Ex-Google AI, specialized in large-scale model deployment. Forbes 30 Under 30.' }
+        ]
+    },
+    { 
+        id: 'pub-2', 
+        companyName: 'EcoSustain', 
+        tagline: 'Sustainable packaging solutions.', 
+        description: 'Creating biodegradable packaging materials from algae to reduce plastic waste in the CPG industry.',
+        problem: 'The consumer packaged goods (CPG) industry is a primary contributor to single-use plastic pollution, facing both consumer backlash and regulatory pressure.',
+        solution: 'We have developed a patented process to turn fast-growing algae into a durable, flexible, and fully compostable bioplastic suitable for food and beverage packaging.',
+        founders: [
+            { name: 'Isabella Rossi', linkedIn: 'https://linkedin.com/in/isabellarossi', bio: 'Materials Scientist with 15 years experience at Dow and DuPont, specializing in sustainable polymers.' }
+        ]
+    },
+    { 
+        id: 'pub-3', 
+        companyName: 'HealthSphere', 
+        tagline: 'Personalized digital health.', 
+        description: 'A mobile platform for personalized fitness and nutrition plans powered by genetic markers and AI.',
+        problem: 'Generic fitness and diet plans fail for most people because they dont account for individual biochemistry and genetic predispositions.',
+        solution: 'Our app uses an at-home DNA kit to analyze key health markers. Our AI then creates and adapts a hyper-personalized fitness and nutrition regimen, delivered through our mobile app.',
+        founders: [
+            { name: 'Dr. Ben Carter', linkedIn: 'https://linkedin.com/in/bencarter', bio: 'MD, PhD. Professor of Genomics at Stanford. Co-author of "The Genetic Diet".' },
+            { name: 'Aisha Khan', linkedIn: 'https://linkedin.com/in/aishakhan', bio: 'Former lead product manager for Fitbit Sense. Expert in wearable tech and user engagement.' }
+        ]
+    }
+];
+
 
 // --- Server Actions ---
 
@@ -197,19 +246,28 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
     return { success: false, error: "Analysis not found." };
 }
 
-export async function getPublicStartups(): Promise<{ success: true, data: any[] } | { success: false, error: string }> {
+export async function getPublicStartups(): Promise<{ success: true, data: PublicStartup[] } | { success: false, error: string }> {
     try {
-        const mockStartups = [
-            { id: '1', companyName: 'QuantumLeap AI', tagline: 'Next-gen AI for enterprise.', description: 'Providing advanced AI solutions for data-heavy industries.' },
-            { id: '2', companyName: 'EcoSustain', tagline: 'Sustainable packaging solutions.', description: 'Creating biodegradable packaging materials to reduce plastic waste.' },
-            { id: '3', companyName: 'HealthSphere', tagline: 'Personalized digital health.', description: 'A mobile platform for personalized fitness and nutrition plans.' }
-        ];
-        return { success: true, data: mockStartups };
+        return { success: true, data: MOCK_PUBLIC_STARTUPS };
     } catch (error) {
         console.error("Error fetching public startups: ", error);
         return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
     }
 }
+
+export async function getPublicStartupById(startupId: string): Promise<{ success: true, data: PublicStartup } | { success: false, error: string }> {
+    try {
+        const startup = MOCK_PUBLIC_STARTUPS.find(s => s.id === startupId);
+        if (startup) {
+            return { success: true, data: startup };
+        }
+        return { success: false, error: "Startup not found." };
+    } catch (error) {
+        console.error("Error fetching public startup: ", error);
+        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
+    }
+}
+
 
 // --- Company Portfolio Actions ---
 
