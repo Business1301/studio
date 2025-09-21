@@ -309,3 +309,5 @@ export async function addCompany(userId: string, companyName: string, tagline: s
     
     return { success: true, newCompany };
 }
+
+    
