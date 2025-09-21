@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { getAnalysisHistory, AnalysisRecord } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ChevronRight } from 'lucide-react';
+import { Loader2, FileText, ChevronRight, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export default function HistoryPage() {
@@ -32,6 +32,10 @@ export default function HistoryPage() {
 
   return (
     <div className="p-4 md:p-8">
+        <Link href="/dashboard" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-2">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Dashboard
+        </Link>
         <h1 className="text-3xl font-bold font-headline mb-6">Analysis History</h1>
 
       <Card>

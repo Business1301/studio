@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { getPublicStartups } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, Telescope, Building } from 'lucide-react';
+import { Loader2, Telescope, Building, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DiscoverPage() {
@@ -51,6 +51,10 @@ export default function DiscoverPage() {
     <div className="p-4 md:p-8">
       <div className="flex items-center justify-between mb-6">
         <div>
+           <Link href="/dashboard" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-2">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Dashboard
+          </Link>
           <h1 className="text-3xl font-bold font-headline">Discover Startups</h1>
           <p className="text-muted-foreground">Browse public startup profiles.</p>
         </div>
