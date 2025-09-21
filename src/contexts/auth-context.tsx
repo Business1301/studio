@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, User as FirebaseUser, signOut as firebaseSignOut } from 'firebase/auth';
 import { firebaseApp, firestore } from '@/lib/firebase/client-app';
 import { useToast } from '@/hooks/use-toast';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
 import { usePathname, useRouter } from 'next/navigation';
 
 export interface AppUser extends FirebaseUser {
@@ -35,8 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (firebaseUser) {
         const userDocRef = doc(firestore, 'users', firebaseUser.uid);
         
-        const unsubFromDoc = onSnapshot(userDocRef, async (docSnap) => {
-            setLoading(true);
+        const unsubFromDoc = onSnapshot(userDocRef, (docSnap) => {
             if (docSnap.exists()) {
                 const userData = docSnap.data();
                 const appUser: AppUser = { ...firebaseUser, role: userData.role };
@@ -51,17 +50,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                         router.push('/welcome');
                     }
                 }
-
             } else {
-                // New user, create their document
-                await setDoc(userDocRef, {
-                    email: firebaseUser.email,
-                    displayName: firebaseUser.displayName,
-                    photoURL: firebaseUser.photoURL,
-                    createdAt: new Date(),
-                    role: null
-                });
-                // The onSnapshot will trigger again with the new doc, redirecting to /welcome
+                // This case handles brand-new users that don't have a doc yet.
+                // We set a temporary user object without a role and redirect.
+                const newUser: AppUser = { ...firebaseUser, role: undefined };
+                setUser(newUser);
+                router.push('/welcome');
             }
             setLoading(false);
         }, (error) => {
@@ -75,8 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setUser(null);
         setLoading(false);
-        // If user is signed out and on a protected page, redirect to home.
-        if (pathname.startsWith('/dashboard')) {
+        if (pathname.startsWith('/dashboard') || pathname.startsWith('/welcome')) {
             router.push('/');
         }
       }
@@ -84,16 +77,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]); // We only want this to run once on mount. Pathname changes are handled inside.
+  }, []);
 
   const signInWithGoogle = async () => {
+    setLoading(true);
     try {
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      const firebaseUser = result.user;
+      const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+      const docSnap = await getDoc(userDocRef);
+
+      if (!docSnap.exists()) {
+        await setDoc(userDocRef, {
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName,
+            photoURL: firebaseUser.photoURL,
+            createdAt: new Date(),
+            role: null
+        });
+      }
       toast({ title: 'Signed in successfully!' });
-      // The onAuthStateChanged listener will handle routing
+      // The onAuthStateChanged listener will handle routing from here.
     } catch (error) {
       console.error("Error signing in with Google: ", error);
       toast({ variant: 'destructive', title: 'Sign in failed', description: 'Could not sign in with Google. Please try again.' });
+      setLoading(false);
     }
   };
 
