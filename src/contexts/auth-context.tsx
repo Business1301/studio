@@ -69,6 +69,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
+
+    // Special client-side only logic for admin login
+    if (email === 'admin@example.com') {
+        const adminUser: AppUser = {
+            uid: 'admin-user',
+            displayName: 'Admin',
+            email: 'admin@example.com',
+            photoURL: `https://i.pravatar.cc/150?u=admin@example.com`,
+            role: 'investor',
+        };
+        setUser(adminUser);
+        router.push('/dashboard');
+        setLoading(false);
+        return;
+    }
+    
     try {
         await signInWithEmailAndPassword(auth, email, password);
         // On successful sign-in, the onAuthStateChanged listener will handle user state
@@ -76,40 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // and might be redirected from there.
         router.push('/dashboard');
     } catch (error: any) {
-        // Special handling for the admin user to auto-create it.
-        if (error.code === 'auth/user-not-found' && email === 'admin@example.com') {
-            try {
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                await updateProfile(userCredential.user, { displayName: 'Admin', photoURL: `https://i.pravatar.cc/150?u=admin@example.com` });
-                
-                // Set user role in Firestore
-                await setDoc(doc(firestore, 'users', userCredential.user.uid), {
-                    email: userCredential.user.email,
-                    displayName: 'Admin',
-                    role: 'investor'
-                });
-
-                // The onAuthStateChanged listener will pick up the new user.
-                router.push('/dashboard');
-
-            } catch (creationError: any) {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Admin setup failed',
-                    description: creationError.message || 'Could not create the admin user.',
-                });
-                setLoading(false);
-                throw creationError;
-            }
-        } else {
-             toast({
-                variant: 'destructive',
-                title: 'Sign-in failed',
-                description: error.message || 'Invalid email or password.',
-            });
-            setLoading(false);
-            throw error;
-        }
+        toast({
+            variant: 'destructive',
+            title: 'Sign-in failed',
+            description: error.message || 'Invalid email or password.',
+        });
+        setLoading(false);
+        throw error;
     }
   };
 
@@ -146,6 +135,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const selectRole = async (role: 'investor' | 'startup') => {
     if (!user) return;
     
+    // For the mock admin user, just update state locally
+    if(user.uid === 'admin-user') {
+        setUser({ ...user, role });
+        router.push('/dashboard');
+        return;
+    }
+
     await setUserRole(user.uid, role);
     const updatedUser = { ...user, role };
     setUser(updatedUser);
@@ -154,7 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signOut = async () => {
-    await firebaseSignOut(auth);
+    // If it's the mock admin user, just clear the state locally
+    if (user?.uid === 'admin-user') {
+        setUser(null);
+    } else {
+        await firebaseSignOut(auth);
+    }
     toast({ title: 'Signed out successfully.' });
     router.push('/'); 
   };
