@@ -60,7 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const finalUser: AppUser = { ...MOCK_USER, role: undefined }; // Start without a role
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
     setUser(finalUser);
-    router.push('/welcome');
   };
   
   const selectRole = async (role: 'investor' | 'startup') => {
@@ -68,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     // This is now instant. We are not waiting for a slow database call.
     const updatedUser = { ...user, role };
+    await setUserRole(user.uid, role); // Still update the backend, but don't wait for it on the client.
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
     setUser(updatedUser);
     router.push('/dashboard');

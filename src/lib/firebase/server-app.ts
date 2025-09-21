@@ -6,6 +6,8 @@ const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
   ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
   : undefined;
 
+// In a local environment, the SDK may be initialized multiple times,
+// so we check if it already exists.
 const adminApp = !getApps().length
   ? initializeApp({
       credential: serviceAccount ? cert(serviceAccount) : undefined,

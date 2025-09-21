@@ -4,7 +4,7 @@ import { analyzePitchDeck, AnalyzePitchDeckOutput } from '@/ai/flows/analyze-pit
 import { analyzeTeamProfiles, AnalyzeTeamProfilesOutput } from '@/ai/flows/analyze-team-profiles';
 import { assessRiskFactors, AssessRiskFactorsInput, AssessRiskFactorsOutput } from '@/ai/flows/assess-risk-factors';
 import { firestore } from '@/lib/firebase/server-app';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 
 export type AnalysisResults = {
@@ -18,6 +18,13 @@ export type AnalysisResults = {
     traction: number;
     risk: number;
   };
+};
+
+export type AnalysisRecord = {
+    id: string;
+    createdAt: string; // Serialized to string
+    pitchDeckFileName: string;
+    results: AnalysisResults;
 };
 
 export async function performAnalysis(
@@ -81,10 +88,37 @@ export async function setUserRole(userId: string, role: 'investor' | 'startup'):
 
     try {
         const userDocRef = firestore.collection('users').doc(userId);
-        await userDocRef.update({ role: role });
+        await userDocRef.set({ role: role }, { merge: true });
         return { success: true };
     } catch (error) {
         console.error('Error updating user role:', error);
         return { success: false, error: error instanceof Error ? error.message : 'Failed to update user role.' };
+    }
+}
+
+export async function getAnalysisHistory(userId: string): Promise<{ success: true, data: AnalysisRecord[] } | { success: false, error: string }> {
+    if (!userId) {
+        return { success: false, error: "User not authenticated." };
+    }
+
+    try {
+        const analysesRef = collection(firestore, 'analyses');
+        const q = query(analysesRef, where('userId', '==', userId), orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+        
+        const history: AnalysisRecord[] = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
+                pitchDeckFileName: data.pitchDeckFileName || 'Untitled Analysis',
+                results: data.results,
+            };
+        });
+
+        return { success: true, data: history };
+    } catch (error) {
+        console.error("Error fetching analysis history: ", error);
+        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
     }
 }
