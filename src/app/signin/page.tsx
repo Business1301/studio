@@ -18,6 +18,7 @@ export default function SignInPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
+  const [founderLoading, setFounderLoading] = useState(false);
   const { signIn } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
@@ -44,6 +45,15 @@ export default function SignInPage() {
     }
   }
 
+  const handleFounderSignIn = async () => {
+    setFounderLoading(true);
+    try {
+        await signIn('founder@example.com', 'password');
+    } catch (error) {
+        setFounderLoading(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
@@ -62,7 +72,7 @@ export default function SignInPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={loading || adminLoading}
+                disabled={loading || adminLoading || founderLoading}
               />
             </div>
             <div className="space-y-2">
@@ -73,10 +83,10 @@ export default function SignInPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                disabled={loading || adminLoading}
+                disabled={loading || adminLoading || founderLoading}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={loading || adminLoading}>
+            <Button type="submit" className="w-full" disabled={loading || adminLoading || founderLoading}>
               {loading ? <Loader2 className="animate-spin" /> : 'Sign In'}
             </Button>
           </form>
@@ -89,9 +99,14 @@ export default function SignInPage() {
 
           <Separator className="my-4" />
 
-          <Button variant="secondary" className="w-full" onClick={handleAdminSignIn} disabled={adminLoading || loading}>
-             {adminLoading ? <Loader2 className="animate-spin" /> : 'Log in as Admin'}
-          </Button>
+          <div className="space-y-2">
+            <Button variant="secondary" className="w-full" onClick={handleAdminSignIn} disabled={adminLoading || loading || founderLoading}>
+              {adminLoading ? <Loader2 className="animate-spin" /> : 'Log in as Investor'}
+            </Button>
+            <Button variant="secondary" className="w-full" onClick={handleFounderSignIn} disabled={founderLoading || loading || adminLoading}>
+                {founderLoading ? <Loader2 className="animate-spin" /> : 'Log in as Founder'}
+            </Button>
+          </div>
 
         </CardContent>
       </Card>

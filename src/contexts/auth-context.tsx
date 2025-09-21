@@ -70,16 +70,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     setLoading(true);
 
-    // Special client-side only logic for admin login
+    // Special client-side only logic for demo logins
     if (email === 'admin@example.com') {
         const adminUser: AppUser = {
             uid: 'admin-user',
-            displayName: 'Admin',
+            displayName: 'Admin Investor',
             email: 'admin@example.com',
             photoURL: `https://i.pravatar.cc/150?u=admin@example.com`,
             role: 'investor',
         };
         setUser(adminUser);
+        router.push('/dashboard');
+        setLoading(false);
+        return;
+    }
+
+    if (email === 'founder@example.com') {
+        const founderUser: AppUser = {
+            uid: 'founder-user',
+            displayName: 'Demo Founder',
+            email: 'founder@example.com',
+            photoURL: `https://i.pravatar.cc/150?u=founder@example.com`,
+            role: 'startup',
+        };
+        setUser(founderUser);
         router.push('/dashboard');
         setLoading(false);
         return;
@@ -136,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     
     // For the mock admin user, just update state locally
-    if(user.uid === 'admin-user') {
+    if(user.uid === 'admin-user' || user.uid === 'founder-user') {
         setUser({ ...user, role });
         router.push('/dashboard');
         return;
@@ -150,8 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signOut = async () => {
-    // If it's the mock admin user, just clear the state locally
-    if (user?.uid === 'admin-user') {
+    // If it's a mock user, just clear the state locally
+    if (user?.uid === 'admin-user' || user?.uid === 'founder-user') {
         setUser(null);
     } else {
         await firebaseSignOut(auth);
