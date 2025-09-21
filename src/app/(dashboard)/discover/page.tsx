@@ -25,22 +25,28 @@ export default function DiscoverPage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (user && user.role === 'investor') {
-      const fetchStartups = async () => {
-        setLoading(true);
-        const response = await getPublicStartups();
-        if (response.success) {
-          setStartups(response.data);
-        } else {
-          setError(response.error);
-        }
-        setLoading(false);
-      };
-      fetchStartups();
+    if (!authLoading && user) {
+      if (user.role === 'investor') {
+        const fetchStartups = async () => {
+          setLoading(true);
+          const response = await getPublicStartups();
+          if (response.success) {
+            setStartups(response.data);
+          } else {
+            setError(response.error);
+          }
+          setLoading(false);
+        };
+        fetchStartups();
+      }
+    } else if (!authLoading && !user) {
+        // If there's no user and auth is done loading, maybe they aren't logged in.
+        // The main layout should handle this, but as a fallback:
+        router.push('/signin');
     }
-  }, [user]);
+  }, [user, authLoading, router]);
 
-  if (authLoading || !user || user.role !== 'investor') {
+  if (authLoading || (!user && user?.uid !== 'admin-user')) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin" />
