@@ -11,11 +11,13 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { Separator } from '@/components/ui/separator';
 
 export default function SignInPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [adminLoading, setAdminLoading] = useState(false);
   const { signIn } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
@@ -31,6 +33,20 @@ export default function SignInPage() {
         setLoading(false);
     }
   };
+  
+  const handleAdminSignIn = async () => {
+    setAdminLoading(true);
+    try {
+        await signIn('admin@example.com', 'password');
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Admin Sign-in Failed',
+            description: 'Please sign up with admin@example.com and password first.',
+        });
+        setAdminLoading(false);
+    }
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -50,7 +66,7 @@ export default function SignInPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={loading}
+                disabled={loading || adminLoading}
               />
             </div>
             <div className="space-y-2">
@@ -61,10 +77,10 @@ export default function SignInPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                disabled={loading}
+                disabled={loading || adminLoading}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading || adminLoading}>
               {loading ? <Loader2 className="animate-spin" /> : 'Sign In'}
             </Button>
           </form>
@@ -74,6 +90,13 @@ export default function SignInPage() {
               Sign Up
             </Link>
           </p>
+
+          <Separator className="my-4" />
+
+          <Button variant="secondary" className="w-full" onClick={handleAdminSignIn} disabled={adminLoading || loading}>
+             {adminLoading ? <Loader2 className="animate-spin" /> : 'Log in as Admin'}
+          </Button>
+
         </CardContent>
       </Card>
       <Button 
