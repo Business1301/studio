@@ -258,6 +258,17 @@ const MOCK_PUBLIC_STARTUPS: PublicStartup[] = [
             { id: 'f3', name: 'Dr. Sofia Rossi', linkedIn: 'https://linkedin.com/in/sofiarossi', bio: 'Post-doc in Synthetic Biology from Stanford. Leading expert in metabolic engineering with over 15 patents.' },
         ],
     },
+    {
+        id: '3',
+        companyName: 'Helios Aero',
+        tagline: 'Solar-powered autonomous drones for logistics.',
+        description: 'Helios Aero is building a fleet of long-range, solar-powered drones for autonomous last-mile delivery, drastically reducing carbon emissions and operational costs.',
+        problem: 'Last-mile delivery is expensive, slow, and heavily reliant on fossil fuels, contributing to urban congestion and pollution.',
+        solution: 'Our lightweight, solar-augmented drones can operate for extended periods, providing a clean and efficient alternative for delivering packages in urban and rural areas.',
+        founders: [
+            { id: 'f4', name: 'Javier Solis', linkedIn: 'https://linkedin.com/in/javiersolis', bio: 'Aerospace engineer with a decade of experience at NASA and SpaceX, focusing on unmanned aerial systems and sustainable energy.' },
+        ],
+    }
 ];
 
 export async function getPublicStartups(): Promise<{ success: true, data: PublicStartup[] } | { success: false, error: string }> {
