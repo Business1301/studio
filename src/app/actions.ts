@@ -4,6 +4,8 @@
 import { analyzePitchDeck, AnalyzePitchDeckOutput } from '@/ai/flows/analyze-pitch-deck';
 import { analyzeTeamProfiles, AnalyzeTeamProfilesOutput } from '@/ai/flows/analyze-team-profiles';
 import { assessRiskFactors, AssessRiskFactorsInput, AssessRiskFactorsOutput } from '@/ai/flows/assess-risk-factors';
+import { firestore } from '@/lib/firebase/server-app';
+import { Timestamp } from 'firebase-admin/firestore';
 
 export type AnalysisResults = {
   pitchDeck: AnalyzePitchDeckOutput;
@@ -19,6 +21,7 @@ export type AnalysisResults = {
 };
 
 export async function performAnalysis(
+  userId: string | null,
   pitchDeckDataUri: string,
   linkedInUrls: string[]
 ): Promise<{ success: true; results: AnalysisResults } | { success: false; error: string }> {
@@ -44,14 +47,26 @@ export async function performAnalysis(
       risk: Math.max(10, 100 - (riskResult.riskFactors.length * 15)), // Base 100, subtract points per risk
     };
 
-    return {
-      success: true,
-      results: {
+    const results = {
         pitchDeck: pitchDeckResult,
         team: teamResult,
         risk: riskResult,
         scores,
-      },
+    };
+
+    if (userId) {
+        const analysisDoc = {
+            userId,
+            createdAt: Timestamp.now(),
+            results,
+            pitchDeckFileName: 'Pitch Deck', // In a real app, you might get this from the file upload
+        };
+        await firestore.collection('analyses').add(analysisDoc);
+    }
+
+    return {
+      success: true,
+      results,
     };
   } catch (error) {
     console.error('Analysis failed:', error);

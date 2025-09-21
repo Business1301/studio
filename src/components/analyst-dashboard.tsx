@@ -9,6 +9,7 @@ import ProgressTracker from './progress-tracker';
 import ResultsDisplay from './results-display';
 import Scorecard from './scorecard';
 import { Card, CardContent } from './ui/card';
+import { useAuth } from '@/contexts/auth-context';
 
 export type Agent = 'pitchDeck' | 'team' | 'risk';
 export type Status = 'idle' | 'running' | 'success' | 'error';
@@ -25,6 +26,7 @@ export default function AnalystDashboard() {
   const [analysisResults, setAnalysisResults] = useState<AnalysisResults | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const handleFormSubmit = async (pitchDeckDataUri: string, linkedInUrls: string[]) => {
     setIsLoading(true);
@@ -35,7 +37,7 @@ export default function AnalystDashboard() {
       risk: { status: 'running' },
     });
 
-    const response = await performAnalysis(pitchDeckDataUri, linkedInUrls);
+    const response = await performAnalysis(user?.uid ?? null, pitchDeckDataUri, linkedInUrls);
     
     setIsLoading(false);
     if (response.success) {
@@ -47,7 +49,7 @@ export default function AnalystDashboard() {
       setAnalysisResults(response.results);
       toast({
         title: 'Analysis Complete',
-        description: 'Startup assessment is ready for review.',
+        description: user ? 'Startup assessment saved to your account.' : 'Startup assessment is ready for review.',
       });
     } else {
       setAnalysisState({
