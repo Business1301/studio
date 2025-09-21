@@ -5,7 +5,7 @@ import { analyzePitchDeck, AnalyzePitchDeckOutput } from '@/ai/flows/analyze-pit
 import { analyzeTeamProfiles, AnalyzeTeamProfilesOutput } from '@/ai/flows/analyze-team-profiles';
 import { assessRiskFactors, AssessRiskFactorsInput, AssessRiskFactorsOutput } from '@/ai/flows/assess-risk-factors';
 import { firestore } from '@/lib/firebase/server-app';
-import { collection, doc, getDoc, getDocs, addDoc, query, where, Timestamp, orderBy } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 
 export type AnalysisResults = {
   pitchDeck: AnalyzePitchDeckOutput;
@@ -35,7 +35,7 @@ export type CompanyUpdate = {
 };
 
 export type Company = {
-    id: string;
+    id:string;
     name: string;
     tagline: string;
     description: string;
@@ -133,14 +133,13 @@ export async function getAnalysisHistory(userId: string): Promise<{ success: tru
         return { success: false, error: "User not authenticated." };
     }
     try {
-        const q = query(collection(firestore, 'analyses'), where('userId', '==', userId), orderBy('createdAt', 'desc'));
-        const querySnapshot = await getDocs(q);
+        const q = firestore.collection('analyses').where('userId', '==', userId).orderBy('createdAt', 'desc');
+        const querySnapshot = await q.get();
         const history: AnalysisRecord[] = [];
         querySnapshot.forEach(doc => {
             const data = doc.data();
             history.push({
                 id: doc.id,
-                // Convert Firestore Timestamp to ISO string
                 createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
                 pitchDeckFileName: data.pitchDeckFileName,
                 results: data.results,
@@ -162,21 +161,21 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
         return { success: false, error: "Analysis ID is missing." };
     }
     try {
-        const docRef = doc(firestore, 'analyses', analysisId);
-        const docSnap = await getDoc(docRef);
+        const docRef = firestore.collection('analyses').doc(analysisId);
+        const docSnap = await docRef.get();
 
-        if (docSnap.exists()) {
+        if (docSnap.exists) {
             const data = docSnap.data();
             // Security check: Ensure the user owns this analysis
-            if (data.userId !== userId) {
+            if (data && data.userId !== userId) {
                 return { success: false, error: "You are not authorized to view this analysis." };
             }
             const analysis: AnalysisRecord = {
                 id: docSnap.id,
-                createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
-                pitchDeckFileName: data.pitchDeckFileName,
-                results: data.results,
-                userId: data.userId
+                createdAt: (data!.createdAt as Timestamp).toDate().toISOString(),
+                pitchDeckFileName: data!.pitchDeckFileName,
+                results: data!.results,
+                userId: data!.userId
             };
             return { success: true, data: analysis };
         } else {
@@ -188,9 +187,59 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
     }
 }
 
+const MOCK_PUBLIC_STARTUPS: Omit<PublicStartup, 'id'>[] = [
+    {
+        companyName: 'QuantumLeap AI',
+        tagline: 'Next-gen AI for enterprise automation.',
+        description: 'QuantumLeap AI provides a revolutionary platform that leverages quantum-inspired algorithms to optimize complex business processes, delivering unprecedented efficiency and cost savings.',
+        problem: 'Enterprises struggle with large-scale optimization problems that are too complex for traditional computing, leading to inefficiency and missed opportunities.',
+        solution: 'Our AI platform uses quantum-inspired techniques to tackle optimization challenges in logistics, finance, and manufacturing, providing solutions orders of magnitude faster than existing methods.',
+        founders: [
+            { name: 'Dr. Evelyn Reed', linkedIn: 'https://linkedin.com/in/evelynreed', bio: 'PhD in Quantum Computing from MIT. Former research scientist at Google AI, specializing in optimization algorithms.' },
+            { name: 'Marcus Chen', linkedIn: 'https://linkedin.com/in/marcuschen', bio: 'Serial entrepreneur with two successful exits in the enterprise SaaS space. Expert in product scaling and market strategy.' },
+        ],
+    },
+    {
+        companyName: 'BioSynth',
+        tagline: 'Sustainable materials through bio-engineering.',
+        description: 'BioSynth engineers microorganisms to produce high-performance, biodegradable plastics from renewable resources, aiming to eliminate petroleum-based plastic pollution.',
+        problem: 'The world is drowning in plastic waste that takes centuries to decompose. Current recycling methods are inefficient and cannot keep up with production.',
+        solution: 'We have engineered bacteria that convert organic waste into a versatile biopolymer that can replace traditional plastics in packaging, textiles, and more. Our materials are 100% compostable.',
+        founders: [
+            { name: 'Dr. Sofia Rossi', linkedIn: 'https://linkedin.com/in/sofiarossi', bio: 'Post-doc in Synthetic Biology from Stanford. Leading expert in metabolic engineering with over 15 patents.' },
+        ],
+    },
+];
+
+async function seedPublicStartups() {
+    console.log('Seeding public startups...');
+    const batch = firestore.batch();
+    MOCK_PUBLIC_STARTUPS.forEach((startup) => {
+        const docRef = firestore.collection('publicStartups').doc(); // Auto-generate ID
+        batch.set(docRef, startup);
+    });
+    await batch.commit();
+    console.log(`${MOCK_PUBLIC_STARTUPS.length} public startups seeded.`);
+}
+
+
 export async function getPublicStartups(): Promise<{ success: true, data: PublicStartup[] } | { success: false, error: string }> {
      try {
-        const querySnapshot = await getDocs(collection(firestore, 'publicStartups'));
+        const startupsCollection = firestore.collection('publicStartups');
+        const querySnapshot = await startupsCollection.get();
+        
+        if (querySnapshot.empty) {
+            // If the collection is empty, seed it with mock data
+            await seedPublicStartups();
+            // Fetch again after seeding
+            const seededSnapshot = await startupsCollection.get();
+            const startups: PublicStartup[] = [];
+            seededSnapshot.forEach(doc => {
+                startups.push({ id: doc.id, ...doc.data() } as PublicStartup);
+            });
+            return { success: true, data: startups };
+        }
+        
         const startups: PublicStartup[] = [];
         querySnapshot.forEach(doc => {
             startups.push({ id: doc.id, ...doc.data() } as PublicStartup);
@@ -204,10 +253,10 @@ export async function getPublicStartups(): Promise<{ success: true, data: Public
 
 export async function getPublicStartupById(startupId: string): Promise<{ success: true, data: PublicStartup } | { success: false, error: string }> {
     try {
-        const docRef = doc(firestore, 'publicStartups', startupId);
-        const docSnap = await getDoc(docRef);
+        const docRef = firestore.collection('publicStartups').doc(startupId);
+        const docSnap = await docRef.get();
 
-        if (docSnap.exists()) {
+        if (docSnap.exists) {
             return { success: true, data: { id: docSnap.id, ...docSnap.data() } as PublicStartup };
         } else {
             return { success: false, error: "Startup not found." };
@@ -225,15 +274,19 @@ export async function getInvestorCompanies(userId: string): Promise<{ success: t
     if (!userId) return { success: false, error: 'User not authenticated.' };
     
     try {
-        const q = query(collection(firestore, 'companies'), where('investorId', '==', userId));
-        const querySnapshot = await getDocs(q);
+        const q = firestore.collection('companies').where('investorId', '==', userId);
+        const querySnapshot = await q.get();
         const companies: Company[] = [];
         querySnapshot.forEach(doc => {
             const data = doc.data();
             companies.push({
                 id: doc.id,
+                ...data,
                 investedAt: (data.investedAt as Timestamp).toDate().toISOString(),
-                ...data
+                 updates: (data.updates || []).map((update: any) => ({
+                    ...update,
+                    date: (update.date as Timestamp).toDate().toISOString()
+                })),
             } as Company);
         });
         return { success: true, data: companies };
@@ -248,20 +301,19 @@ export async function getCompanyById(userId: string, companyId: string): Promise
     if (!companyId) return { success: false, error: 'Company ID is required.' };
     
     try {
-        const docRef = doc(firestore, 'companies', companyId);
-        const docSnap = await getDoc(docRef);
+        const docRef = firestore.collection('companies').doc(companyId);
+        const docSnap = await docRef.get();
 
-        if (docSnap.exists()) {
+        if (docSnap.exists) {
             const companyData = docSnap.data();
-            if (companyData.investorId !== userId) {
+            if (companyData && companyData.investorId !== userId) {
                 return { success: false, error: 'You are not authorized to view this company.' };
             }
             const company: Company = {
                 id: docSnap.id,
                 ...companyData,
-                investedAt: (companyData.investedAt as Timestamp).toDate().toISOString(),
-                // Ensure updates have a serialized date
-                updates: (companyData.updates || []).map((update: any) => ({
+                investedAt: (companyData!.investedAt as Timestamp).toDate().toISOString(),
+                updates: (companyData!.updates || []).map((update: any) => ({
                     ...update,
                     date: (update.date as Timestamp).toDate().toISOString()
                 })),
@@ -285,14 +337,14 @@ export async function addCompany(userId: string, companyName: string, tagline: s
             name: companyName,
             tagline,
             investorId: userId,
-            description: '',
-            website: '',
+            description: `This is a newly added company. Please fill out the description.`,
+            website: 'https://example.com',
             investedAt: Timestamp.now(),
             analysisIds: [],
             updates: [],
         };
         
-        const docRef = await addDoc(collection(firestore, 'companies'), newCompanyData);
+        const docRef = await firestore.collection('companies').add(newCompanyData);
 
         const newCompany: Company = {
             id: docRef.id,
