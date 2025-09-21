@@ -4,7 +4,7 @@
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, LayoutDashboard, History, Telescope, Building } from 'lucide-react';
+import { Loader2, LayoutDashboard, History, Telescope, Building, Users } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -75,6 +75,13 @@ export default function DashboardLayout({
                                         </Link>
                                     </SidebarMenuItem>
                                 </>
+                            )}
+                             {user.role === 'startup' && (
+                                <SidebarMenuItem>
+                                    <Link href="/dashboard/my-teams" passHref>
+                                        <SidebarMenuButton isActive={isActive('/dashboard/my-teams')}><Users />My Teams</SidebarMenuButton>
+                                    </Link>
+                                </SidebarMenuItem>
                             )}
                              <SidebarMenuItem>
                                 <Link href="/dashboard/history" passHref>
