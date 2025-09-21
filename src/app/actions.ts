@@ -247,12 +247,7 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
 }
 
 export async function getPublicStartups(): Promise<{ success: true, data: PublicStartup[] } | { success: false, error: string }> {
-    try {
-        return { success: true, data: MOCK_PUBLIC_STARTUPS };
-    } catch (error) {
-        console.error("Error fetching public startups: ", error);
-        return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
-    }
+    return { success: true, data: MOCK_PUBLIC_STARTUPS };
 }
 
 export async function getPublicStartupById(startupId: string): Promise<{ success: true, data: PublicStartup } | { success: false, error: string }> {
