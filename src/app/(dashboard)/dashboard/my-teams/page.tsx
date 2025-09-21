@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, ArrowLeft, Users, ChevronRight, BarChart, Cpu, ShoppingCart } from 'lucide-react';
+import { Loader2, ArrowLeft, Users, ChevronRight, BarChart, Cpu, ShoppingCart, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 
@@ -46,6 +46,10 @@ export default function MyTeamsPage() {
                     <h1 className="text-3xl font-bold font-headline">My Teams</h1>
                     <p className="text-muted-foreground">Manage your company's departments.</p>
                 </div>
+                 <Button disabled>
+                    <PlusCircle className="mr-2" />
+                    Add Team
+                </Button>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
