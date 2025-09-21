@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
 export default function Home() {
-  const { user, loading, signIn } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -40,8 +40,8 @@ export default function Home() {
           Your AI-powered startup analysis platform.
         </p>
         <div className="mt-8 flex justify-center gap-4">
-            <Button onClick={signIn} size="lg">
-              Sign In
+            <Button asChild size="lg">
+                <Link href="/signin">Sign In</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
                 <Link href="/signup">Sign Up</Link>

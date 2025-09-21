@@ -22,7 +22,7 @@ export interface AppUser {
 interface AuthContextType {
   user: AppUser | null;
   loading: boolean;
-  signIn: () => Promise<void>; 
+  signIn: (email: string, password: string) => Promise<void>; 
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   selectRole: (role: 'investor' | 'startup') => Promise<void>;
@@ -67,28 +67,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  const signIn = async () => {
-    // For simplicity, we'll use a demo user login.
+  const signIn = async (email: string, password: string) => {
     setLoading(true);
     try {
-        // Create the user if they don't exist
-        try {
-            await createUserWithEmailAndPassword(auth, 'demo@example.com', 'password');
-        } catch (e: any) {
-            // Ignore if user already exists
-            if (e.code !== 'auth/email-already-in-use') {
-                throw e;
-            }
-        }
-        await signInWithEmailAndPassword(auth, 'demo@example.com', 'password');
-        // Let onAuthStateChanged handle the rest
+        await signInWithEmailAndPassword(auth, email, password);
+        // onAuthStateChanged will handle setting user state and loading will be updated.
+        // The main layout effect will handle routing.
         router.push('/dashboard');
     } catch (error) {
         toast({
             variant: 'destructive',
             title: 'Sign-in failed',
-            description: error instanceof Error ? error.message : 'An unknown error occurred.',
+            description: error instanceof Error ? error.message : 'Invalid email or password.',
         });
+        throw error;
     } finally {
         setLoading(false);
     }
