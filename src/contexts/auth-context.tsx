@@ -59,18 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(appUser);
 
       } else {
-        // Clear mock user state on logout
-        if(user && (user.uid === 'admin-user' || user.uid === 'founder-user')) {
-           // do nothing, user is already null
-        } else {
-           setUser(null);
-        }
+        setUser(null);
       }
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, []);
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
@@ -85,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             role: 'investor',
         };
         setUser(adminUser);
-        router.push('/dashboard');
         setLoading(false);
+        router.push('/dashboard');
         return;
     }
 
@@ -99,8 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             role: 'startup',
         };
         setUser(founderUser);
-        router.push('/dashboard');
         setLoading(false);
+        router.push('/dashboard');
         return;
     }
     
@@ -178,7 +173,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signOut = async () => {
-    // If it's a mock user, just clear the state locally
     if (user?.uid === 'admin-user' || user?.uid === 'founder-user') {
         setUser(null);
     } else {
