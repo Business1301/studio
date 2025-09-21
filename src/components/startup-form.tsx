@@ -111,7 +111,7 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
             {linkedInUrls.map((url, index) => (
               <div key={index} className="flex items-center gap-2">
                 <Input
-                  type="url"
+                  type="text"
                   placeholder="https://linkedin.com/in/founder"
                   value={url}
                   onChange={(e) => handleUrlChange(index, e.target.value)}
