@@ -6,11 +6,10 @@ import { useAuth } from '@/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Briefcase, Rocket, Loader2 } from 'lucide-react';
-import { setUserRole } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 
 export default function WelcomePage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, selectRole, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [loading, setLoading] = useState<'investor' | 'startup' | null>(null);
@@ -24,25 +23,13 @@ export default function WelcomePage() {
   }
 
   const handleRoleSelect = async (role: 'investor' | 'startup') => {
-    if (!user) return;
     setLoading(role);
-
-    const result = await setUserRole(user.uid, role);
-
-    if (result.success) {
-      toast({
-        title: 'Role selected!',
-        description: `You are now set up as a ${role}.`,
-      });
-      // The onSnapshot listener in AuthProvider will handle the redirect
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Error setting role',
-        description: result.error,
-      });
-      setLoading(null);
-    }
+    await selectRole(role);
+    toast({
+      title: 'Role selected!',
+      description: `You are now set up as a ${role}. Redirecting...`,
+    });
+    // The selectRole function now handles the redirect
   };
 
   return (

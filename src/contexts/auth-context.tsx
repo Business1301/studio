@@ -3,8 +3,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname, useRouter } from 'next/navigation';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase/client-app';
+import { setUserRole } from '@/app/actions';
 
 // This is a mock user interface. In a real app, this would be more detailed.
 export interface AppUser {
@@ -20,6 +21,7 @@ interface AuthContextType {
   loading: boolean;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  selectRole: (role: 'investor' | 'startup') => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -43,56 +45,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    let unsub: (() => void) | undefined;
-  
     try {
       const storedUser = localStorage.getItem(USER_STORAGE_KEY);
       if (storedUser) {
         const parsedUser: AppUser = JSON.parse(storedUser);
-        setUser(parsedUser); // Optimistically set user from localStorage
-  
-        const userDocRef = doc(firestore, 'users', parsedUser.uid);
-        unsub = onSnapshot(userDocRef, (docSnap) => {
-          if (docSnap.exists()) {
-            const dbUser = docSnap.data();
-            const updatedUser: AppUser = { ...parsedUser, role: dbUser.role };
-            
-            // Sync localStorage and state
-            if (JSON.stringify(updatedUser) !== localStorage.getItem(USER_STORAGE_KEY)) {
-                localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
-            }
-            setUser(updatedUser);
-  
-            // Handle redirection based on role
-            if (dbUser.role) {
-              if (pathname === '/welcome' || pathname === '/') {
-                router.push('/dashboard');
-              }
-            } else {
-              if (pathname !== '/welcome') {
-                router.push('/welcome');
-              }
-            }
+        setUser(parsedUser);
+
+        // Handle redirection based on role
+        if (parsedUser.role) {
+          if (pathname === '/welcome' || pathname === '/') {
+            router.push('/dashboard');
           }
-          setLoading(false);
-        }, (error) => {
-          console.error("onSnapshot error: ", error);
-          setLoading(false);
-        });
-      } else {
-        setLoading(false);
+        } else {
+          if (pathname !== '/welcome') {
+            router.push('/welcome');
+          }
+        }
       }
     } catch (e) {
       console.error('Failed to parse user from localStorage', e);
-      setLoading(false);
       localStorage.removeItem(USER_STORAGE_KEY);
+    } finally {
+      setLoading(false);
     }
-  
-    return () => {
-      if (unsub) {
-        unsub();
-      }
-    };
   }, [pathname, router]);
 
   const signIn = async () => {
@@ -102,9 +77,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const finalUser: AppUser = { ...MOCK_USER, role: undefined }; // Start without a role
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(finalUser));
     setUser(finalUser);
-    toast({ title: 'Signed in successfully!' });
-    // The useEffect will handle redirection to /welcome, and then setLoading(false)
+    router.push('/welcome');
+    setLoading(false);
   };
+  
+  const selectRole = async (role: 'investor' | 'startup') => {
+    if (!user) return;
+
+    // We still call this to persist the role in the real database for later
+    await setUserRole(user.uid, role);
+
+    const updatedUser = { ...user, role };
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+    setUser(updatedUser);
+    router.push('/dashboard');
+  };
+
 
   const signOut = async () => {
     localStorage.removeItem(USER_STORAGE_KEY);
@@ -114,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signOut, selectRole }}>
       {children}
     </AuthContext.Provider>
   );
