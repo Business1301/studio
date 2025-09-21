@@ -9,9 +9,13 @@ const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
 // In a local environment, the SDK may be initialized multiple times,
 // so we check if it already exists.
 const adminApp = !getApps().length
-  ? initializeApp({
-      credential: serviceAccount ? cert(serviceAccount) : undefined,
-    })
+  ? initializeApp(
+      serviceAccount
+        ? {
+            credential: cert(serviceAccount),
+          }
+        : undefined
+    )
   : getApp();
 
 const firestore = getFirestore(adminApp);
