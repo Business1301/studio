@@ -79,14 +79,6 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
       return;
     }
     const validUrls = linkedInUrls.filter(url => url.trim() !== '');
-    if (validUrls.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Missing LinkedIn Profiles',
-        description: 'Please provide at least one founder LinkedIn profile.',
-      });
-      return;
-    }
     onSubmit(pitchDeckDataUri, validUrls);
   };
 
@@ -113,7 +105,7 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
           </div>
 
           <div className="space-y-2">
-            <Label>Founder LinkedIn Profiles</Label>
+            <Label>Founder LinkedIn Profiles (Optional)</Label>
             {linkedInUrls.map((url, index) => (
               <div key={index} className="flex items-center gap-2">
                 <Input
