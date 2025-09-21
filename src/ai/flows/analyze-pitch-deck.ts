@@ -38,11 +38,17 @@ export async function analyzePitchDeck(
   return analyzePitchDeckFlow(input);
 }
 
-const analyzePitchDeckPrompt = ai.definePrompt({
-  name: 'analyzePitchDeckPrompt',
-  input: {schema: AnalyzePitchDeckInputSchema},
-  output: {schema: AnalyzePitchDeckOutputSchema},
-  prompt: `You are an expert analyst reviewing startup pitch decks.
+const analyzePitchDeckFlow = ai.defineFlow(
+  {
+    name: 'analyzePitchDeckFlow',
+    inputSchema: AnalyzePitchDeckInputSchema,
+    outputSchema: AnalyzePitchDeckOutputSchema,
+  },
+  async (input) => {
+    const { output } = await ai.generate({
+      model: 'googleai/gemini-1.5-pro-preview',
+      output: { schema: AnalyzePitchDeckOutputSchema },
+      prompt: `You are an expert analyst reviewing startup pitch decks.
   Your goal is to extract key information to quickly assess the startup's potential.
 
   Analyze the content of the provided pitch deck and extract the following information:
@@ -54,16 +60,8 @@ const analyzePitchDeckPrompt = ai.definePrompt({
   Here is the pitch deck:
   {{media url=pitchDeckDataUri}}
   `,
-});
-
-const analyzePitchDeckFlow = ai.defineFlow(
-  {
-    name: 'analyzePitchDeckFlow',
-    inputSchema: AnalyzePitchDeckInputSchema,
-    outputSchema: AnalyzePitchDeckOutputSchema,
-  },
-  async input => {
-    const {output} = await analyzePitchDeckPrompt(input);
+      input,
+    });
     return output!;
   }
 );
