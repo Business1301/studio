@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UploadCloud, PlusCircle, XCircle, Send, RotateCcw, Loader2 as Loader } from 'lucide-react';
+import { UploadCloud, PlusCircle, XCircle, Send, RotateCcw, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +29,7 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
         toast({
           variant: 'destructive',
           title: 'File too large',
-          description: 'Please upload a pitch deck under 10MB.',
+          description: 'Please upload a file under 10MB.',
         });
         return;
       }
@@ -58,6 +58,8 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
     if (linkedInUrls.length > 1) {
       const newUrls = linkedInUrls.filter((_, i) => i !== index);
       setLinkedInUrls(newUrls);
+    } else if (linkedInUrls.length === 1) {
+      setLinkedInUrls(['']);
     }
   };
   
@@ -93,13 +95,13 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
           <div className="space-y-2">
             <Label htmlFor="pitch-deck">Pitch Deck</Label>
             <div className="relative">
-                <Input id="pitch-deck" type="file" accept=".pdf" onChange={handleFileChange} className="hidden" disabled={isRunning} />
+                <Input id="pitch-deck" type="file" accept=".pdf,.pptx,.ppt" onChange={handleFileChange} className="hidden" disabled={isRunning} />
                 <Label htmlFor="pitch-deck" className={cn("border-2 border-dashed rounded-lg p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary", isRunning && "cursor-not-allowed opacity-50")}>
                     <UploadCloud className="w-8 h-8 text-muted-foreground" />
                     <span className="mt-2 text-sm font-medium text-foreground">
                       {pitchDeckFile ? pitchDeckFile.name : 'Click to upload or drag & drop'}
                     </span>
-                    <span className="mt-1 text-xs text-muted-foreground">PDF (Max 10MB)</span>
+                    <span className="mt-1 text-xs text-muted-foreground">PDF, PPTX (Max 10MB)</span>
                 </Label>
             </div>
           </div>
@@ -115,7 +117,7 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
                   onChange={(e) => handleUrlChange(index, e.target.value)}
                   disabled={isRunning}
                 />
-                {linkedInUrls.length > 1 || (linkedInUrls[0] && linkedInUrls.length > 0) ? (
+                {(linkedInUrls.length > 1 || (linkedInUrls.length === 1 && linkedInUrls[0])) ? (
                   <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveUrlInput(index)} disabled={isRunning}>
                     <XCircle className="h-5 w-5 text-muted-foreground" />
                   </Button>
@@ -135,7 +137,7 @@ export default function StartupForm({ onSubmit, onReset, isRunning, hasResults }
                 </Button>
             ) : (
                 <Button type="submit" disabled={isRunning} className="w-full bg-accent hover:bg-accent/90">
-                    {isRunning ? <Loader className="animate-spin" /> : <Send />}
+                    {isRunning ? <Loader2 className="animate-spin" /> : <Send />}
                     {isRunning ? 'Analyzing...' : 'Run Analysis'}
                 </Button>
             )}
