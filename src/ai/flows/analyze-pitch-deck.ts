@@ -18,7 +18,7 @@ import {z} from 'genkit';
 
 // Create a dedicated AI instance configured for the powerful multimodal model.
 const multimodalAi = genkit({
-  plugins: [googleAI()],
+  plugins: [googleAI({apiKey: process.env.GEMINI_API_KEY})],
   model: 'googleai/gemini-1.5-pro-preview',
 });
 
