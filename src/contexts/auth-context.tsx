@@ -100,17 +100,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     try {
-        await signInWithEmailAndPassword(auth, email, password);
-        // On successful sign-in, the onAuthStateChanged listener will handle user state
-        // and potential redirects if role is already set. If not, they go to dashboard
-        // and might be redirected from there.
-        router.push('/dashboard');
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        
+        // On successful sign-in, the onAuthStateChanged listener will handle setting user state.
+        // We still need to fetch the role and redirect.
+        const userDocRef = doc(firestore, 'users', userCredential.user.uid);
+        const userDoc = await getDoc(userDocRef);
+        const role = userDoc.exists() ? userDoc.data().role : undefined;
+
+        if (role) {
+            router.push('/dashboard');
+        } else {
+            router.push('/welcome');
+        }
+
     } catch (error: any) {
-        toast({
-            variant: 'destructive',
-            title: 'Sign-in failed',
-            description: error.message || 'Invalid email or password.',
-        });
+        // Check if the user does not exist for admin login
+        if (email === 'admin@example.com' && error.code === 'auth/user-not-found') {
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(userCredential.user, { 
+                    displayName: 'Admin Investor',
+                    photoURL: `https://i.pravatar.cc/150?u=${email}`
+                });
+                await setUserRole(userCredential.user.uid, 'investor');
+                // The onAuthStateChanged listener will now pick up the new user and their role
+                router.push('/dashboard');
+            } catch(signUpError) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Admin setup failed',
+                    description: signUpError instanceof Error ? signUpError.message : 'An unknown error occurred.',
+                });
+            }
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Sign-in failed',
+                description: error.message || 'Invalid email or password.',
+            });
+        }
         setLoading(false);
         throw error;
     }
