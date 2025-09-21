@@ -6,7 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { setUserRole } from '@/app/actions';
 import { auth, firestore } from '@/lib/firebase/client-app';
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, updateProfile, User } from 'firebase/auth';
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, updateProfile, User, signInWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 
@@ -69,33 +69,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
-    // Special case for admin login to bypass Firebase
-    if (email === 'admin@example.com') {
-      const adminUser: AppUser = {
-        uid: 'admin-user-id',
-        displayName: 'Admin',
-        email: 'admin@example.com',
-        photoURL: `https://i.pravatar.cc/150?u=admin@example.com`,
-        role: 'investor',
-      };
-      setUser(adminUser);
-      setLoading(false);
-      router.push('/dashboard');
-      return;
-    }
-    
-    // Regular Firebase sign-in for other users
     try {
         await signInWithEmailAndPassword(auth, email, password);
         router.push('/dashboard');
     } catch (error: any) {
-         toast({
-            variant: 'destructive',
-            title: 'Sign-in failed',
-            description: error.message || 'Invalid email or password.',
-        });
-        setLoading(false);
-        throw error;
+        if (error.code === 'auth/user-not-found' && email === 'admin@example.com') {
+            try {
+                // If the admin user doesn't exist, create it and then sign in.
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(userCredential.user, { displayName: 'Admin', photoURL: `https://i.pravatar.cc/150?u=admin@example.com` });
+                await setDoc(doc(firestore, 'users', userCredential.user.uid), {
+                    email: userCredential.user.email,
+                    displayName: 'Admin',
+                    role: 'investor'
+                });
+                router.push('/dashboard');
+            } catch (creationError) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Admin setup failed',
+                    description: creationError instanceof Error ? creationError.message : 'Could not create admin user.',
+                });
+                setLoading(false);
+                throw creationError;
+            }
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Sign-in failed',
+                description: error.message || 'Invalid email or password.',
+            });
+            setLoading(false);
+            throw error;
+        }
     }
   };
 
@@ -130,13 +136,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   const selectRole = async (role: 'investor' | 'startup') => {
     if (!user) return;
-
-    // Don't update role in DB for the mock admin user
-    if (user.uid === 'admin-user-id') {
-      setUser({ ...user, role });
-      router.push('/dashboard');
-      return;
-    }
     
     await setUserRole(user.uid, role);
     const updatedUser = { ...user, role };
@@ -146,12 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signOut = async () => {
-    // If it's the mock admin user, just clear the state.
-    if (user && user.uid === 'admin-user-id') {
-        setUser(null);
-    } else {
-        await firebaseSignOut(auth);
-    }
+    await firebaseSignOut(auth);
     toast({ title: 'Signed out successfully.' });
     router.push('/'); 
   };
