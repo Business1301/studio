@@ -18,19 +18,12 @@ export default function DashboardLayout({
   useEffect(() => {
     if (!loading && !user) {
       router.push('/');
+    } else if (!loading && user && !user.role) {
+      router.push('/welcome');
     }
   }, [user, loading, router]);
 
-  if (loading || !user) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin" />
-      </div>
-    );
-  }
-  
-  if (!user.role) {
-    // The auth context should redirect to /welcome, but this is a fallback.
+  if (loading || !user || !user.role) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-10 w-10 animate-spin" />

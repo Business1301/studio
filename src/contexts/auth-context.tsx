@@ -5,7 +5,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, User 
 import { firebaseApp, firestore } from '@/lib/firebase/client-app';
 import { useToast } from '@/hooks/use-toast';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 export interface AppUser extends FirebaseUser {
     role?: 'investor' | 'startup';
@@ -28,33 +28,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (firebaseUser) {
         const userDocRef = doc(firestore, 'users', firebaseUser.uid);
         
-        // Listen for changes to the user document
         const unsubFromDoc = onSnapshot(userDocRef, async (docSnap) => {
+            setLoading(true);
             if (docSnap.exists()) {
                 const userData = docSnap.data();
-                const appUser: AppUser = {
-                    ...firebaseUser,
-                    role: userData.role
-                };
+                const appUser: AppUser = { ...firebaseUser, role: userData.role };
                 setUser(appUser);
 
-                // If user has a role, but they are on the welcome page, redirect them
-                if(userData.role && window.location.pathname === '/welcome') {
-                    router.push('/dashboard');
-                }
-                // If user has no role, redirect to role selection
-                else if (!userData.role) {
-                    router.push('/welcome');
+                if (userData.role) {
+                    if (pathname === '/welcome' || pathname === '/') {
+                        router.push('/dashboard');
+                    }
+                } else {
+                    if (pathname !== '/welcome') {
+                        router.push('/welcome');
+                    }
                 }
 
             } else {
-                // This is a new user, create their document
+                // New user, create their document
                 await setDoc(userDocRef, {
                     email: firebaseUser.email,
                     displayName: firebaseUser.displayName,
@@ -62,29 +61,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     createdAt: new Date(),
                     role: null
                 });
-                const newUser: AppUser = { ...firebaseUser, role: undefined };
-                setUser(newUser);
-                router.push('/welcome'); // Redirect to select a role
+                // The onSnapshot will trigger again with the new doc, redirecting to /welcome
             }
+            setLoading(false);
+        }, (error) => {
+            console.error("Error in user doc snapshot:", error);
+            setUser(null);
             setLoading(false);
         });
 
-        // Detach the listener when the user logs out
         return () => unsubFromDoc();
 
       } else {
         setUser(null);
         setLoading(false);
+        // If user is signed out and on a protected page, redirect to home.
+        if (pathname.startsWith('/dashboard')) {
+            router.push('/');
+        }
       }
     });
 
     return () => unsubscribe();
-  }, [router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router]); // We only want this to run once on mount. Pathname changes are handled inside.
 
   const signInWithGoogle = async () => {
     try {
       await signInWithPopup(auth, provider);
       toast({ title: 'Signed in successfully!' });
+      // The onAuthStateChanged listener will handle routing
     } catch (error) {
       console.error("Error signing in with Google: ", error);
       toast({ variant: 'destructive', title: 'Sign in failed', description: 'Could not sign in with Google. Please try again.' });
@@ -94,9 +100,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     try {
       await firebaseSignOut(auth);
-      setUser(null);
+      // The onAuthStateChanged listener will handle setting user to null and routing.
       toast({ title: 'Signed out successfully.' });
-      router.push('/');
+      router.push('/'); 
     } catch (error) {
       console.error("Error signing out: ", error);
       toast({ variant: 'destructive', title: 'Sign out failed' });
