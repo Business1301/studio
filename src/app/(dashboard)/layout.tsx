@@ -4,7 +4,7 @@
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, LayoutDashboard, History, Telescope } from 'lucide-react';
+import { Loader2, LayoutDashboard, History, Telescope, Building } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -47,7 +47,7 @@ export default function DashboardLayout({
     );
   }
 
-  const isActive = (path: string) => pathname === path;
+  const isActive = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
   return (
     <SidebarProvider>
@@ -63,11 +63,18 @@ export default function DashboardLayout({
                                 </Link>
                             </SidebarMenuItem>
                             {user.role === 'investor' && (
-                                <SidebarMenuItem>
-                                    <Link href="/dashboard/discover" passHref>
-                                        <SidebarMenuButton isActive={isActive('/dashboard/discover')}><Telescope />Discover</SidebarMenuButton>
-                                    </Link>
-                                </SidebarMenuItem>
+                                <>
+                                    <SidebarMenuItem>
+                                        <Link href="/dashboard/companies" passHref>
+                                            <SidebarMenuButton isActive={isActive('/dashboard/companies')}><Building />Companies</SidebarMenuButton>
+                                        </Link>
+                                    </SidebarMenuItem>
+                                    <SidebarMenuItem>
+                                        <Link href="/dashboard/discover" passHref>
+                                            <SidebarMenuButton isActive={isActive('/dashboard/discover')}><Telescope />Discover</SidebarMenuButton>
+                                        </Link>
+                                    </SidebarMenuItem>
+                                </>
                             )}
                              <SidebarMenuItem>
                                 <Link href="/dashboard/history" passHref>

@@ -1,3 +1,4 @@
+
 'use server';
 
 import { analyzePitchDeck, AnalyzePitchDeckOutput } from '@/ai/flows/analyze-pitch-deck';
@@ -26,6 +27,81 @@ export type AnalysisRecord = {
     pitchDeckFileName: string;
     results: AnalysisResults;
 };
+
+// --- Mock Data ---
+
+const MOCK_HISTORY: AnalysisRecord[] = [
+    {
+        id: 'mock-1',
+        createdAt: new Date(Date.now() - 86400000 * 1).toISOString(), // 1 day ago
+        pitchDeckFileName: 'QuantumLeap_Pitch_Deck.pdf',
+        results: {
+            pitchDeck: { problem: 'Solving quantum decoherence.', solution: 'Proprietary qubit stabilization tech.', tam: '$10B', summary: 'Revolutionizing quantum computing.' },
+            team: [{ profileUrl: 'linkedin.com/in/jane-doe', summary: 'Quantum physicist with 10 years at IBM.'}],
+            risk: { riskFactors: ['High technical risk', 'Long development cycle'], overallRiskAssessment: 'High risk, high reward.'},
+            scores: { team: 90, market: 85, product: 88, traction: 30, risk: 60 }
+        }
+    },
+    {
+        id: 'mock-2',
+        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), // 3 days ago
+        pitchDeckFileName: 'EcoSustain_Seed_Round.pptx',
+        results: {
+            pitchDeck: { problem: 'Single-use plastics in packaging.', solution: 'Algae-based biodegradable polymers.', tam: '$50B', summary: 'Sustainable packaging solutions.' },
+            team: [{ profileUrl: 'linkedin.com/in/john-smith', summary: 'Materials scientist, ex-DuPont.'}, {profileUrl: 'linkedin.com/in/emily-white', summary: 'Supply chain expert.'}],
+            risk: { riskFactors: ['Scaling manufacturing', 'Competition from paper products'], overallRiskAssessment: 'Medium risk with strong market tailwinds.'},
+            scores: { team: 88, market: 92, product: 80, traction: 55, risk: 75 }
+        }
+    }
+];
+
+export type CompanyUpdate = {
+    id: string;
+    date: string;
+    text: string;
+};
+
+export type Company = {
+    id: string;
+    name: string;
+    tagline: string;
+    description: string;
+    website: string;
+    investedAt: string;
+    analysisIds: string[];
+    updates: CompanyUpdate[];
+};
+
+const MOCK_COMPANIES: Company[] = [
+    {
+        id: 'company-1',
+        name: 'QuantumLeap AI',
+        tagline: 'Next-gen AI for enterprise.',
+        description: 'Providing advanced AI solutions for data-heavy industries, focusing on quantum-inspired algorithms for optimization problems.',
+        website: 'https://quantumleap.ai',
+        investedAt: new Date('2023-01-15').toISOString(),
+        analysisIds: ['mock-1'],
+        updates: [
+            { id: 'update-1-1', date: new Date(Date.now() - 86400000 * 10).toISOString(), text: 'Pivoted to focus on financial services sector. Initial feedback from beta clients is positive.' },
+            { id: 'update-1-2', date: new Date(Date.now() - 86400000 * 2).toISOString(), text: 'Hired a new VP of Sales with extensive industry experience.' },
+        ]
+    },
+    {
+        id: 'company-2',
+        name: 'EcoSustain',
+        tagline: 'Sustainable packaging solutions.',
+        description: 'Creating biodegradable packaging materials from algae to reduce plastic waste in the CPG industry.',
+        website: 'https://ecosustain.pack',
+        investedAt: new Date('2023-03-20').toISOString(),
+        analysisIds: ['mock-2'],
+        updates: [
+            { id: 'update-2-1', date: new Date(Date.now() - 86400000 * 5).toISOString(), text: 'Closed a pilot program with a major CPG brand. Results showed a 30% cost reduction for them.' },
+        ]
+    }
+];
+
+
+// --- Server Actions ---
 
 export async function performAnalysis(
   userId: string | null,
@@ -86,8 +162,6 @@ export async function setUserRole(userId: string, role: 'investor' | 'startup'):
     if (!userId || !role) {
         return { success: false, error: 'User ID and role are required.' };
     }
-
-    // This is now instant on the client, but we can keep the backend update.
     try {
         const userDocRef = firestore.collection('users').doc(userId);
         await userDocRef.set({ role: role }, { merge: true });
@@ -97,31 +171,6 @@ export async function setUserRole(userId: string, role: 'investor' | 'startup'):
         return { success: false, error: error instanceof Error ? error.message : 'Failed to update user role.' };
     }
 }
-
-const MOCK_HISTORY: AnalysisRecord[] = [
-    {
-        id: 'mock-1',
-        createdAt: new Date(Date.now() - 86400000 * 1).toISOString(), // 1 day ago
-        pitchDeckFileName: 'QuantumLeap_Pitch_Deck.pdf',
-        results: {
-            pitchDeck: { problem: 'Solving quantum decoherence.', solution: 'Proprietary qubit stabilization tech.', tam: '$10B', summary: 'Revolutionizing quantum computing.' },
-            team: [{ profileUrl: 'linkedin.com/in/jane-doe', summary: 'Quantum physicist with 10 years at IBM.'}],
-            risk: { riskFactors: ['High technical risk', 'Long development cycle'], overallRiskAssessment: 'High risk, high reward.'},
-            scores: { team: 90, market: 85, product: 88, traction: 30, risk: 60 }
-        }
-    },
-    {
-        id: 'mock-2',
-        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), // 3 days ago
-        pitchDeckFileName: 'EcoSustain_Seed_Round.pptx',
-        results: {
-            pitchDeck: { problem: 'Single-use plastics in packaging.', solution: 'Algae-based biodegradable polymers.', tam: '$50B', summary: 'Sustainable packaging solutions.' },
-            team: [{ profileUrl: 'linkedin.com/in/john-smith', summary: 'Materials scientist, ex-DuPont.'}, {profileUrl: 'linkedin.com/in/emily-white', summary: 'Supply chain expert.'}],
-            risk: { riskFactors: ['Scaling manufacturing', 'Competition from paper products'], overallRiskAssessment: 'Medium risk with strong market tailwinds.'},
-            scores: { team: 88, market: 92, product: 80, traction: 55, risk: 75 }
-        }
-    }
-];
 
 export async function getAnalysisHistory(userId: string): Promise<{ success: true, data: AnalysisRecord[] } | { success: false, error: string }> {
     if (!userId) {
@@ -139,20 +188,17 @@ export async function getAnalysisById(userId: string, analysisId: string): Promi
         return { success: false, error: "Analysis ID is missing." };
     }
 
-    // Find the analysis in the mock data
     const analysis = MOCK_HISTORY.find(item => item.id === analysisId);
 
     if (analysis) {
         return { success: true, data: analysis };
     }
 
-    // Fallback for non-mock data if ever needed, but for now, we return not found.
     return { success: false, error: "Analysis not found." };
 }
 
 export async function getPublicStartups(): Promise<{ success: true, data: any[] } | { success: false, error: string }> {
     try {
-        // This is a placeholder. In Stage 3, we'll fetch from a 'startups' collection.
         const mockStartups = [
             { id: '1', companyName: 'QuantumLeap AI', tagline: 'Next-gen AI for enterprise.', description: 'Providing advanced AI solutions for data-heavy industries.' },
             { id: '2', companyName: 'EcoSustain', tagline: 'Sustainable packaging solutions.', description: 'Creating biodegradable packaging materials to reduce plastic waste.' },
@@ -163,4 +209,45 @@ export async function getPublicStartups(): Promise<{ success: true, data: any[] 
         console.error("Error fetching public startups: ", error);
         return { success: false, error: error instanceof Error ? error.message : "An unknown error occurred." };
     }
+}
+
+// --- Company Portfolio Actions ---
+
+export async function getInvestorCompanies(userId: string): Promise<{ success: true; data: Company[] } | { success: false; error: string }> {
+    if (!userId) return { success: false, error: 'User not authenticated.' };
+    // In a real app, you'd fetch this from Firestore based on userId
+    return { success: true, data: MOCK_COMPANIES };
+}
+
+export async function getCompanyById(userId: string, companyId: string): Promise<{ success: true; data: Company } | { success: false; error: string }> {
+    if (!userId) return { success: false, error: 'User not authenticated.' };
+    if (!companyId) return { success: false, error: 'Company ID is required.' };
+    
+    const company = MOCK_COMPANIES.find(c => c.id === companyId);
+    if (company) {
+        return { success: true, data: company };
+    }
+    return { success: false, error: 'Company not found.' };
+}
+
+// Mock action to add a company. In a real app, this would write to Firestore.
+export async function addCompany(userId: string, companyName: string, tagline: string): Promise<{ success: true; newCompany: Company } | { success: false; error: string }> {
+    if (!userId) return { success: false, error: 'User not authenticated.' };
+    if (!companyName || !tagline) return { success: false, error: 'Company name and tagline are required.' };
+
+    const newCompany: Company = {
+        id: `company-${Date.now()}`,
+        name: companyName,
+        tagline,
+        description: '',
+        website: '',
+        investedAt: new Date().toISOString(),
+        analysisIds: [],
+        updates: [],
+    };
+    
+    // In a real app, you would add this to the MOCK_COMPANIES array or a database.
+    // For this mock, we'll just return it.
+    
+    return { success: true, newCompany };
 }
