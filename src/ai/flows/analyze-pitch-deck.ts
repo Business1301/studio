@@ -60,7 +60,6 @@ const analyzePitchDeckFlow = ai.defineFlow(
   Here is the pitch deck:
   {{media url=pitchDeckDataUri}}
   `,
-      input,
     });
     return output!;
   }
